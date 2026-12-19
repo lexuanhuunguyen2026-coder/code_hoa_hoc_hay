@@ -1,0 +1,2060 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Phòng Thí Nghiệm Hóa Học 3D — 118 Nguyên Tố &amp; Cân Bằng PTHH</title>
+  <style>
+    :root {
+      --bg0: #020617;
+      --panel: rgba(9, 17, 34, 0.92);
+      --border: rgba(148, 163, 184, 0.25);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --r: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg0); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    #main-canvas {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      display: block; z-index: 1; touch-action: none;
+    }
+    .glass {
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .hidden { display: none !important; }
+    .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .scroll-x::-webkit-scrollbar { display: none; }
+    .scroll-y { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .row { display: flex; align-items: center; gap: 6px; }
+    .btn {
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.9); color: var(--text);
+      border-radius: 11px; padding: 7px 10px; font-size: 11px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      gap: 4px; transition: transform 0.1s ease;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn-accent { background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.6); color: #e0f2fe; }
+    .btn-ok { background: rgba(16, 185, 129, 0.22); border-color: rgba(52, 211, 153, 0.6); color: #d1fae5; }
+    .btn-fire { background: linear-gradient(135deg, #f59e0b, #e11d48); border-color: rgba(251, 191, 36, 0.65); color: #fff; }
+    .btn-sm { padding: 5px 8px; font-size: 10px; }
+
+    #err-banner {
+      position: fixed; top: 64px; left: 10px; right: 10px; z-index: 120;
+      padding: 9px 12px; border-radius: 12px;
+      background: rgba(127, 29, 29, 0.96); border: 1px solid #f87171;
+      color: #fee2e2; font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    #toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      z-index: 110; padding: 6px 14px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #e0f2fe; font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+
+    #top-hud {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      padding: 8px 10px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; pointer-events: none;
+    }
+    #top-hud > * { pointer-events: auto; }
+    .brand-card { border-radius: var(--r); padding: 6px 10px; display: flex; align-items: center; gap: 9px; max-width: 52vw; }
+    .badge-box {
+      width: 42px; height: 42px; border-radius: 11px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border: 1px solid rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.16);
+      flex-shrink: 0; line-height: 1;
+    }
+    .badge-box .bz { font-size: 8.5px; color: #bae6fd; font-weight: 700; }
+    .badge-box .bs { font-size: 15px; font-weight: 800; color: #fff; margin-top: 1px; }
+    .hud-title { font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud-sub { font-size: 10px; color: var(--accent); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .float-card {
+      position: fixed; top: 64px; right: 10px; z-index: 22;
+      width: min(348px, calc(100vw - 20px)); max-height: 52vh;
+      border-radius: var(--r); padding: 10px;
+    }
+    .eq-box {
+      margin-top: 6px; padding: 6px 8px; border-radius: 9px;
+      background: rgba(2, 6, 23, 0.9); border: 1px solid rgba(148, 163, 184, 0.24);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; font-weight: 700; color: #67e8f9; text-align: center;
+    }
+    .ph-bar {
+      position: relative; height: 10px; border-radius: 999px; margin: 7px 0 4px;
+      background: linear-gradient(90deg, #ef4444 0%, #f97316 18%, #eab308 35%, #22c55e 50%, #06b6d4 66%, #3b82f6 82%, #a855f7 100%);
+    }
+    .ph-marker {
+      position: absolute; top: 50%; transform: translate(-50%, -50%);
+      width: 14px; height: 14px; border-radius: 50%; background: #fff;
+      border: 2px solid #0f172a; transition: left 0.2s ease;
+    }
+    #cu-canvas-wrap {
+      width: 100%; height: 144px; margin-top: 7px; border-radius: 11px;
+      overflow: hidden; border: 1px solid rgba(56, 189, 248, 0.4); background: #020617;
+    }
+    #cu-canvas { width: 100%; height: 100%; display: block; }
+    .stage-row { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
+    .stage-lbls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 4px; }
+    .stage-pill {
+      text-align: center; font-size: 9px; font-weight: 800; padding: 3px 4px;
+      border-radius: 7px; background: rgba(15, 23, 42, 0.85); color: #64748b;
+      border: 1px solid rgba(148, 163, 184, 0.18); cursor: pointer;
+    }
+    .stage-pill.active { background: rgba(56, 189, 248, 0.24); color: #e0f2fe; border-color: rgba(56, 189, 248, 0.65); }
+    .prod-box {
+      margin-top: 6px; padding: 7px 9px; border-radius: 10px;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+    .edu-block {
+      margin-top: 6px; padding: 6px 8px; border-radius: 9px;
+      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 10.5px; line-height: 1.38; color: #e2e8f0;
+    }
+    .edu-block strong { display: block; font-size: 9.5px; text-transform: uppercase; margin-bottom: 2px; }
+
+    .inspector-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      padding: 5px 7px; border-radius: 10px;
+      background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(56, 189, 248, 0.24);
+      font-size: 9.5px;
+    }
+    .inspector-strip .k { color: var(--muted); font-size: 8.5px; }
+    .inspector-strip .v { color: #e0f2fe; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    #bottom-hud {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      display: flex; justify-content: center; pointer-events: none;
+    }
+    .dock-wrap { width: 100%; max-width: 860px; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+    .panel { border-radius: var(--r); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .stat-btn {
+      border-radius: 10px; padding: 5px 4px; text-align: center; cursor: pointer;
+      border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(15, 23, 42, 0.8); color: #e2e8f0;
+    }
+    .stat-btn.active { border-color: var(--amber); box-shadow: 0 0 10px rgba(251, 191, 36, 0.35); }
+    .stat-btn .lbl { font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 3px; }
+    .stat-btn .val { font-size: 13px; font-weight: 800; color: #fff; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    input[type="range"] { flex: 1; accent-color: var(--accent); height: 6px; cursor: pointer; }
+    select, input[type="number"] {
+      background: rgba(15, 23, 42, 0.94); color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 10px;
+      padding: 6px; font-size: 11px; font-weight: 600; width: 100%;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; max-height: 64px; overflow-y: auto; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px;
+      border-radius: 999px; font-size: 10px; font-weight: 800;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    .chip button {
+      border: none; background: rgba(255,255,255,0.16); color: #fff;
+      width: 16px; height: 16px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      cursor: pointer; padding: 0; line-height: 1;
+    }
+    .slot-btn {
+      flex: 1; min-width: 0; height: 44px; border-radius: 11px;
+      border: 1px dashed rgba(56, 189, 248, 0.65); background: rgba(15, 23, 42, 0.8);
+      color: #fff; cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 2px 4px;
+    }
+    .slot-btn .s { font-size: 11.5px; font-weight: 800; color: #7dd3fc; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .slot-btn .n { font-size: 8.5px; color: #94a3b8; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .curr-card {
+      flex: 0 0 228px; border-radius: 11px; padding: 8px;
+      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(52, 211, 153, 0.38);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
+    }
+    .tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; border-radius: var(--r); padding: 4px; }
+    .tab-btn {
+      border: 1px solid transparent; background: transparent; color: #cbd5e1;
+      border-radius: 10px; padding: 7px 2px; font-size: 9px; font-weight: 800;
+      cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tab-btn.active { background: rgba(56, 189, 248, 0.24); border-color: rgba(56, 189, 248, 0.6); color: #fff; }
+
+    .modal {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(2, 6, 23, 0.96); backdrop-filter: blur(16px);
+      display: flex; flex-direction: column;
+    }
+    .modal-head {
+      padding: 12px 14px; border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .pt-grid {
+      display: grid; grid-template-columns: repeat(18, minmax(48px, 1fr)); gap: 4px;
+      min-width: 960px;
+    }
+    .el-tile {
+      height: 52px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.28);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; padding: 2px; color: #fff;
+    }
+    .el-tile.selected { outline: 2px solid #38bdf8; }
+    .el-tile .z { font-size: 8px; opacity: 0.85; font-weight: 700; }
+    .el-tile .s { font-size: 13px; font-weight: 800; line-height: 1.05; }
+    .el-tile .n { font-size: 7px; opacity: 0.85; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 7px; }
+    .item-card {
+      border-radius: 11px; border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.9); padding: 9px; text-align: left;
+      color: #fff; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+    }
+    #cu-modal-canvas {
+      width: 100%; height: min(50vh, 380px); display: block;
+      border-radius: 12px; border: 1px solid rgba(56, 189, 248, 0.45); background: #020617;
+    }
+    .xp-track { height: 6px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden; width: 110px; }
+    .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #34d399); transition: width 0.25s ease; }
+    .ref-box { border-radius: 12px; padding: 10px; background: rgba(15, 23, 42, 0.86); border: 1px solid rgba(148, 163, 184, 0.22); }
+    .series-pill { padding: 5px 8px; border-radius: 9px; font-size: 11px; font-weight: 800; background: rgba(2, 6, 23, 0.85); border: 1px solid rgba(56, 189, 248, 0.35); display: inline-flex; flex-direction: column; align-items: center; }
+    .quiz-opt { width: 100%; text-align: left; padding: 9px 11px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(15, 23, 42, 0.92); color: #f8fafc; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .quiz-opt.ok { border-color: #34d399; background: rgba(16, 185, 129, 0.25); color: #d1fae5; }
+    .quiz-opt.bad { border-color: #fb7185; background: rgba(244, 63, 94, 0.25); color: #ffe4e6; }
+    .fc-card { min-height: 170px; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; background: linear-gradient(145deg, rgba(14, 116, 144, 0.32), rgba(15, 23, 42, 0.95)); border: 1px solid rgba(56, 189, 248, 0.5); }
+  </style>
+</head>
+<body>
+  <canvas id="main-canvas"></canvas>
+  <div id="toast" class="hidden"></div>
+
+  <div id="err-banner" class="hidden">
+    <span id="err-text">Đã phát hiện lỗi</span>
+    <button id="btn-err-close" class="btn btn-sm" type="button">✕</button>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header id="top-hud">
+    <div class="glass brand-card">
+      <div id="top-badge" class="badge-box">
+        <span id="top-badge-z" class="bz">6</span>
+        <span id="top-badge-s" class="bs">C</span>
+      </div>
+      <div style="min-width:0;">
+        <div id="top-title" class="hud-title">Carbon • Hóa Học 3D</div>
+        <div id="top-sub" class="hud-sub">Phi kim • Lớp e⁻: 2, 4</div>
+      </div>
+    </div>
+    <div class="row" style="flex-wrap:wrap;justify-content:flex-end;">
+      <button id="btn-open-quiz" class="btn btn-sm" type="button" style="border-color:rgba(251,191,36,0.6);color:#fde68a;">🎮 Luyện tập</button>
+      <button id="btn-open-ref" class="btn btn-sm" type="button" style="border-color:rgba(192,132,252,0.6);color:#f3e8ff;">📖 Tra cứu</button>
+      <button id="btn-open-bal" class="btn btn-ok btn-sm" type="button">⚖️ Cân bằng</button>
+      <button id="btn-sound" class="btn btn-sm" type="button">🔊</button>
+      <button id="btn-open-pt" class="btn btn-accent btn-sm" type="button">Bảng 118</button>
+    </div>
+  </header>
+
+  <!-- REACTION CLOSE-UP PANEL -->
+  <section id="rx-card" class="glass float-card scroll-y hidden">
+    <div class="row" style="justify-content:space-between;align-items:flex-start;">
+      <div style="min-width:0;">
+        <div class="row" style="flex-wrap:wrap;gap:4px;">
+          <span id="rx-type" style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(245,158,11,0.24);color:#fde68a;">Phản ứng</span>
+          <span id="rx-dh" style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(244,63,94,0.24);color:#fecdd3;">ΔH</span>
+        </div>
+        <div id="rx-title" style="font-size:13px;font-weight:800;margin-top:3px;">Kết quả phản ứng</div>
+      </div>
+      <div class="row" style="gap:3px;">
+        <button id="btn-cu-expand" class="btn btn-accent btn-sm" type="button">⤢</button>
+        <button id="btn-cu-replay" class="btn btn-sm" type="button">↻</button>
+        <button id="btn-rx-close" class="btn btn-sm" type="button">✕</button>
+      </div>
+    </div>
+
+    <div class="prod-box">
+      <div style="font-size:8.5px;font-weight:800;color:#94a3b8;text-transform:uppercase;">Tên sản phẩm tạo thành</div>
+      <div id="rx-prod-name" style="font-size:12px;font-weight:800;color:#6ee7b7;">Nước (H₂O)</div>
+      <span id="rx-prod-state" style="display:inline-block;margin-top:3px;font-size:9px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(56,189,248,0.2);color:#bae6fd;">Trạng thái: Lỏng</span>
+    </div>
+
+    <div id="cu-canvas-wrap"><canvas id="cu-canvas"></canvas></div>
+    <div class="stage-row">
+      <input id="rng-cu-stage" type="range" min="0" max="100" value="0" />
+      <span id="lbl-cu-pct" style="font-size:9px;font-weight:800;color:#7dd3fc;width:30px;text-align:right;">0%</span>
+    </div>
+    <div class="stage-lbls">
+      <button type="button" class="stage-pill active" data-st="0">1. Ban đầu</button>
+      <button type="button" class="stage-pill" data-st="1">2. Đang phản ứng</button>
+      <button type="button" class="stage-pill" data-st="2">3. Tạo sản phẩm</button>
+    </div>
+
+    <div id="rx-eq" class="eq-box">2H₂ + O₂ → 2H₂O</div>
+    <div id="rx-bal-wrap" class="edu-block hidden">
+      <div class="row" style="justify-content:space-between;">
+        <strong style="color:#34d399;margin:0;">⚖️ Cân bằng &amp; Đếm nguyên tử</strong>
+        <button id="btn-rx-bal-open" class="btn btn-ok btn-sm" type="button">Từng bước</button>
+      </div>
+      <div id="rx-bal-eq" style="margin-top:4px;font-family:monospace;font-size:11px;font-weight:700;color:#fff;"></div>
+      <div id="rx-bal-tbl" style="margin-top:4px;font-size:9.5px;color:#cbd5e1;overflow-x:auto;"></div>
+    </div>
+    <div class="edu-block"><strong style="color:#38bdf8;">🔎 Cái đó là gì?</strong><span id="rx-what"></span></div>
+    <div class="edu-block"><strong style="color:#fbbf24;">⚙️ Phản ứng ra sao?</strong><span id="rx-how"></span></div>
+    <div class="edu-block"><strong style="color:#fb7185;">⚠️ Bị sao (Hiện tượng &amp; An toàn)</strong><span id="rx-happens"></span></div>
+  </section>
+
+  <!-- ACID-BASE CARD -->
+  <section id="ab-card" class="glass float-card hidden">
+    <div class="row" style="justify-content:space-between;">
+      <span style="font-size:10px;font-weight:700;color:#cbd5e1;">pH-Meter (0–14)</span>
+      <span id="ab-vol" style="font-size:10px;color:#94a3b8;">A: 20mL | B: 0mL</span>
+      <span id="ab-ph" style="font-size:13px;font-weight:800;color:#fb7185;">pH 1.0</span>
+    </div>
+    <div class="ph-bar"><div id="ab-marker" class="ph-marker" style="left:7%;"></div></div>
+    <div id="ab-eq" class="eq-box">HCl + NaOH → NaCl + H₂O</div>
+    <div id="ab-ion" style="margin-top:4px;font-size:10px;color:#fde68a;text-align:center;font-family:monospace;">H⁺ + OH⁻ → H₂O</div>
+    <button id="btn-ab-closeup" class="btn btn-accent" style="width:100%;margin-top:6px;" type="button">🔎 Xem cận cảnh trung hòa &amp; tên muối</button>
+  </section>
+
+  <!-- ORGANIC CARD -->
+  <section id="org-card" class="glass float-card scroll-y hidden">
+    <div class="row" style="justify-content:space-between;align-items:flex-start;">
+      <div>
+        <div class="row" style="flex-wrap:wrap;gap:4px;">
+          <span id="org-grp" style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,0.22);color:#6ee7b7;">Ankan</span>
+          <span id="org-hyb" style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(56,189,248,0.22);color:#7dd3fc;">sp³</span>
+        </div>
+        <div id="org-name" style="font-size:13.5px;font-weight:800;margin-top:4px;">Metan (CH₄)</div>
+      </div>
+      <button id="btn-org-rx-top" class="btn btn-fire btn-sm" type="button">🔥 Phản ứng</button>
+    </div>
+    <div id="org-ctct" class="eq-box">CTCT: CH₄ • Nhóm chức: Không có</div>
+    <p id="org-props" style="margin:6px 0 3px;font-size:10.5px;color:#e2e8f0;line-height:1.35;"></p>
+    <p id="org-chem" style="margin:0;font-size:10px;color:#94a3b8;line-height:1.35;"></p>
+  </section>
+
+  <!-- BOTTOM DOCK -->
+  <footer id="bottom-hud">
+    <div class="dock-wrap">
+      <!-- 1. ATOM -->
+      <div id="panel-atom" class="panel glass">
+        <div class="row scroll-x">
+          <span style="font-size:9px;font-weight:800;color:#94a3b8;flex-shrink:0;">Nguyên tố chính:</span>
+          <div id="quick-atom" class="row" style="gap:4px;"></div>
+          <button type="button" class="btn btn-accent btn-sm btn-all-118" style="flex-shrink:0;">Tất cả 118</button>
+        </div>
+        <div class="inspector-strip">
+          <div><div class="k">Cấu hình e⁻</div><div id="strip-conf" class="v">1s²2s²2p²</div></div>
+          <div><div class="k">e⁻ hóa trị</div><div id="strip-val" class="v">4</div></div>
+          <div><div class="k">Độ âm điện</div><div id="strip-en" class="v">2.55</div></div>
+          <div><div class="k">Bán kính</div><div id="strip-rad" class="v">77 pm</div></div>
+        </div>
+        <div class="stat-grid">
+          <button type="button" class="stat-btn active" data-focus="all"><div class="lbl">Tất cả</div><div id="cnt-all" class="val">18</div></button>
+          <button type="button" class="stat-btn" data-focus="p"><div class="lbl"><span class="dot" style="background:#f43f5e;"></span>Proton</div><div id="cnt-p" class="val">6</div></button>
+          <button type="button" class="stat-btn" data-focus="n"><div class="lbl"><span class="dot" style="background:#cbd5e1;"></span>Neutron</div><div id="cnt-n" class="val">6</div></button>
+          <button type="button" class="stat-btn" data-focus="e"><div class="lbl"><span class="dot" style="background:#22d3ee;"></span>Electron</div><div id="cnt-e" class="val">6</div></button>
+        </div>
+        <div class="row">
+          <button id="btn-explode" class="btn btn-sm" type="button" style="border-color:rgba(232,121,249,0.55);color:#f5d0fe;">Tách hạt</button>
+          <input id="rng-explode" type="range" min="0" max="100" value="0" />
+          <span id="lbl-explode" style="font-size:10px;font-weight:800;color:#f0abfc;width:32px;text-align:right;">0%</span>
+          <button id="btn-iso-strip" class="btn btn-sm" type="button" style="border-color:rgba(52,211,153,0.55);color:#6ee7b7;">Đồng vị</button>
+        </div>
+        <div class="row">
+          <button id="btn-pause" class="btn btn-accent btn-sm" type="button">Dừng</button>
+          <span style="font-size:10px;color:#cbd5e1;">Tốc độ</span>
+          <input id="rng-speed" type="range" min="0" max="3" step="0.1" value="1" />
+          <button id="btn-orbits" class="btn btn-sm" type="button">Quỹ đạo</button>
+        </div>
+      </div>
+
+      <!-- 2. FREE -->
+      <div id="panel-free" class="panel glass hidden">
+        <div class="row scroll-x">
+          <button id="btn-free-add" class="btn btn-accent btn-sm" type="button" style="flex-shrink:0;">Tất cả 118</button>
+          <span style="font-size:9px;font-weight:800;color:#94a3b8;flex-shrink:0;">Chính:</span>
+          <div id="quick-free" class="row" style="gap:4px;"></div>
+        </div>
+        <div class="row scroll-x">
+          <button class="btn btn-sm free-mix" data-mix="H,H,O" type="button">💧 2H+O</button>
+          <button class="btn btn-fire btn-sm free-mix" data-mix="H,H,O,O" type="button">💥 2H+2O</button>
+          <button class="btn btn-sm free-mix" data-mix="Na,Cl" type="button">🧂 Na+Cl</button>
+          <button class="btn btn-fire btn-sm free-mix" data-mix="K,K,O" type="button">🔥 2K+O</button>
+          <button class="btn btn-sm free-mix" data-mix="He,Ne" type="button">🫧 He+Ne</button>
+        </div>
+        <div id="free-chips" class="chips"></div>
+        <div class="row" style="flex-wrap:wrap;">
+          <span style="font-size:10px;font-weight:700;color:#cbd5e1;">T°: <strong id="free-t-lbl" style="color:#fbbf24;">300K</strong></span>
+          <input id="rng-free-temp" type="range" min="77" max="2500" step="25" value="300" style="max-width:105px;" />
+          <button id="btn-free-cat" class="btn btn-sm" type="button">⚗️ Xúc tác</button>
+          <button id="btn-free-ign" class="btn btn-sm" type="button">🔥 Đánh lửa</button>
+          <button id="btn-free-react" class="btn btn-fire btn-sm" type="button">⚡ Phản ứng</button>
+          <button id="btn-free-clear" class="btn btn-sm" type="button">Xóa</button>
+        </div>
+      </div>
+
+      <!-- 3. SYNTHESIS -->
+      <div id="panel-lab" class="panel glass hidden">
+        <div class="row scroll-x">
+          <button id="btn-lab-all118" class="btn btn-accent btn-sm" type="button" style="flex-shrink:0;">Tất cả 118</button>
+          <span style="font-size:9px;font-weight:800;color:#94a3b8;flex-shrink:0;">Chính:</span>
+          <div id="quick-lab" class="row" style="gap:4px;"></div>
+        </div>
+        <div class="row scroll-x">
+          <button class="btn btn-fire btn-sm rx-preset" data-preset="H2+O2" type="button">💥 H₂+O₂</button>
+          <button class="btn btn-fire btn-sm rx-preset" data-preset="Na+H2O" type="button">💥 Na+H₂O</button>
+          <button class="btn btn-sm rx-preset" data-preset="Fe+HCl" type="button">🫧 Đinh sắt+HCl</button>
+          <button class="btn btn-sm rx-preset" data-preset="Al+HCl" type="button">⚡ Al+HCl</button>
+          <button class="btn btn-sm rx-preset" data-preset="Mg+O2" type="button">✨ Mg+O₂</button>
+          <button class="btn btn-sm rx-preset" data-preset="Fe+CuSO4" type="button">🟤 Fe+CuSO₄</button>
+          <button class="btn btn-sm rx-preset" data-preset="Zn+H2SO4" type="button">🫧 Zn+H₂SO₄</button>
+          <button class="btn btn-sm rx-preset" data-preset="Al+NaOH" type="button">🧪 Al+NaOH</button>
+          <button class="btn btn-sm rx-preset" data-preset="NaHCO3+HCl" type="button">🫧 Baking soda+HCl</button>
+          <button class="btn btn-sm rx-preset" data-preset="Cu+HNO3" type="button">🟤 Đồng+HNO₃</button>
+          <button class="btn btn-sm rx-preset" data-preset="CaCO3+HCl" type="button">🥚 Vỏ trứng+HCl</button>
+          <button class="btn btn-sm rx-preset" data-preset="CuSO4+NaOH" type="button">🔵 CuSO₄+NaOH</button>
+          <button class="btn btn-sm rx-preset" data-preset="FeCl3+NaOH" type="button">🟤 FeCl₃+NaOH</button>
+          <button id="btn-open-rg" class="btn btn-ok btn-sm" type="button">🧪 Kho chất</button>
+        </div>
+        <div class="row">
+          <button type="button" class="slot-btn" data-slot="0"><span id="slot-0-s" class="s">H₂</span><span id="slot-0-n" class="n">Khí Hydro</span></button>
+          <span style="font-weight:800;color:#94a3b8;">+</span>
+          <button type="button" class="slot-btn" data-slot="1"><span id="slot-1-s" class="s">O₂</span><span id="slot-1-n" class="n">Khí Oxy</span></button>
+          <span style="font-weight:800;color:#94a3b8;">+</span>
+          <button type="button" class="slot-btn" data-slot="2"><span id="slot-2-s" class="s">+</span><span id="slot-2-n" class="n">Tùy chọn</span></button>
+        </div>
+        <div class="row">
+          <button id="btn-lab-react" class="btn btn-fire" style="flex:1;" type="button">⚡ Kích hoạt Phản ứng 3D</button>
+          <button id="btn-lab-clear" class="btn" type="button">Xóa</button>
+        </div>
+      </div>
+
+      <!-- 4. ACID-BASE -->
+      <div id="panel-ab" class="panel glass hidden">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+          <select id="sel-acid">
+            <option value="HCl">Axit HCl</option>
+            <option value="H2SO4">Axit H₂SO₄</option>
+            <option value="HNO3">Axit HNO₃</option>
+            <option value="CH3COOH">Giấm CH₃COOH</option>
+          </select>
+          <select id="sel-base">
+            <option value="NaOH">Bazơ NaOH</option>
+            <option value="KOH">Bazơ KOH</option>
+            <option value="CaOH2">Ca(OH)₂</option>
+            <option value="BaOH2">Ba(OH)₂</option>
+            <option value="NH3">NH₃</option>
+          </select>
+          <select id="sel-ind">
+            <option value="phenol">Phenolphthalein</option>
+            <option value="litmus">Quỳ tím</option>
+          </select>
+        </div>
+        <div class="row">
+          <button id="btn-drop-base" class="btn btn-accent" style="flex:1;" type="button">💧 Nhỏ Bazơ (+5mL)</button>
+          <button id="btn-drop-acid" class="btn" style="flex:1;border-color:rgba(244,63,94,0.55);color:#fecdd3;" type="button">💧 Nhỏ Axit (+5mL)</button>
+          <button id="btn-ab-reset" class="btn" type="button">Đặt lại</button>
+        </div>
+      </div>
+
+      <!-- 5. CURRICULUM 6-12 -->
+      <div id="panel-curr" class="panel glass hidden">
+        <div id="grade-row" class="row scroll-x"></div>
+        <div id="curr-list" class="row scroll-x"></div>
+      </div>
+
+      <!-- 6. ORGANIC 3D -->
+      <div id="panel-org" class="panel glass hidden">
+        <div id="org-list" class="row scroll-x"></div>
+        <div class="row">
+          <button id="btn-org-mode" class="btn btn-accent btn-sm" type="button">Bóng-que</button>
+          <button id="btn-org-labels" class="btn btn-accent btn-sm" type="button">Nhãn</button>
+          <button id="btn-org-rx" class="btn btn-fire btn-sm" style="flex:1;" type="button">🔥 Mô phỏng phản ứng</button>
+        </div>
+      </div>
+
+      <!-- 6 TABS -->
+      <nav class="tabs glass">
+        <button type="button" class="tab-btn active" data-tab="atom">⚛️ Nguyên tử</button>
+        <button type="button" class="tab-btn" data-tab="free">🧬 Tự do</button>
+        <button type="button" class="tab-btn" data-tab="lab">💥 Tổng hợp</button>
+        <button type="button" class="tab-btn" data-tab="ab">🧪 Axit+Bazơ</button>
+        <button type="button" class="tab-btn" data-tab="curr">📚 Hóa 6–12</button>
+        <button type="button" class="tab-btn" data-tab="org">🧫 Hữu cơ 3D</button>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- PERIODIC TABLE MODAL -->
+  <div id="pt-modal" class="modal hidden">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:15px;font-weight:800;">Bảng Tuần Hoàn 118 Nguyên Tố</div>
+        <div style="font-size:10.5px;color:#94a3b8;">Chạm bất kỳ nguyên tố nào để chọn</div>
+      </div>
+      <button id="btn-pt-close" class="btn" type="button">✕</button>
+    </div>
+    <div style="padding:9px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+      <input id="pt-search" type="text" placeholder="Tìm tên, ký hiệu (Fe, Au, Og) hoặc số Z..." style="flex:1;min-width:220px;max-width:420px;padding:8px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.3);background:#0f172a;color:#fff;font-size:13px;" />
+      <div class="row" style="gap:6px;">
+        <span id="insp-title" style="font-size:12px;font-weight:800;color:#7dd3fc;">🔬 Carbon (C)</span>
+        <button id="btn-iso-toggle" class="btn btn-sm btn-ok" type="button">Đồng vị: Chuẩn</button>
+      </div>
+    </div>
+    <div id="insp-card" class="glass" style="margin:0 14px 8px;border-radius:12px;padding:9px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;font-size:10.5px;">
+      <div><span style="color:#94a3b8;">M (g/mol):</span> <strong id="insp-mass">12.01</strong></div>
+      <div><span style="color:#94a3b8;">Chu kỳ / Nhóm:</span> <strong id="insp-pg">2 / 14</strong></div>
+      <div><span style="color:#94a3b8;">Độ âm điện:</span> <strong id="insp-en">2.55</strong></div>
+      <div><span style="color:#94a3b8;">Số oxi hóa:</span> <strong id="insp-ox">-4, +2, +4</strong></div>
+      <div id="insp-conf" style="grid-column:1/-1;color:#67e8f9;font-family:monospace;">Cấu hình e⁻: 1s²2s²2p²</div>
+      <div id="insp-note" style="grid-column:1/-1;color:#cbd5e1;"></div>
+    </div>
+    <div class="scroll-y scroll-x" style="flex:1;padding:0 14px 20px;">
+      <div id="pt-grid" class="pt-grid"></div>
+      <div id="pt-search-grid" class="card-grid hidden"></div>
+    </div>
+  </div>
+
+  <!-- REAGENTS MODAL -->
+  <div id="rg-modal" class="modal hidden">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:15px;font-weight:800;">Kho Hóa Chất &amp; Vật Liệu Đời Thường</div>
+        <div style="font-size:10.5px;color:#94a3b8;">Chọn axit, bazơ, muối, oxit hoặc vật liệu quen thuộc</div>
+      </div>
+      <button id="btn-rg-close" class="btn" type="button">✕</button>
+    </div>
+    <div class="row scroll-x" style="padding:9px 14px;">
+      <button type="button" class="btn btn-accent btn-sm rg-f" data-f="all">Tất cả</button>
+      <button type="button" class="btn btn-sm rg-f" data-f="acid">Axit</button>
+      <button type="button" class="btn btn-sm rg-f" data-f="base">Bazơ</button>
+      <button type="button" class="btn btn-sm rg-f" data-f="salt">Muối &amp; Oxit</button>
+      <button type="button" class="btn btn-sm rg-f" data-f="everyday">Đời thường</button>
+    </div>
+    <div class="scroll-y" style="flex:1;padding:0 14px 20px;">
+      <div id="rg-grid" class="card-grid"></div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN CLOSE-UP MODAL -->
+  <div id="cu-modal" class="modal hidden">
+    <div class="modal-head">
+      <div>
+        <div id="cu-modal-title" style="font-size:15px;font-weight:800;">Cận cảnh phản ứng</div>
+        <div id="cu-modal-prod" style="font-size:11px;color:#6ee7b7;font-weight:700;">Sản phẩm</div>
+      </div>
+      <div class="row">
+        <button id="btn-cu-modal-replay" class="btn btn-accent btn-sm" type="button">↻ Chạy lại</button>
+        <button id="btn-cu-modal-close" class="btn btn-sm" type="button">✕</button>
+      </div>
+    </div>
+    <div class="scroll-y" style="flex:1;padding:12px 14px 24px;display:flex;flex-direction:column;gap:8px;">
+      <canvas id="cu-modal-canvas"></canvas>
+      <div id="cu-modal-eq" class="eq-box" style="font-size:13px;"></div>
+      <div id="cu-modal-edu" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- EQUATION BALANCER & STOICHIOMETRY MODAL -->
+  <div id="bal-modal" class="modal hidden">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:15px;font-weight:800;">⚖️ Cân Bằng PTHH &amp; Tính Toán Mol</div>
+        <div style="font-size:10.5px;color:#94a3b8;">Khử Gauss số nguyên + M, n, m, V_đktc / 25°C</div>
+      </div>
+      <button id="btn-bal-close" class="btn" type="button">✕</button>
+    </div>
+    <div class="scroll-y" style="flex:1;padding:12px 14px 24px;display:flex;flex-direction:column;gap:10px;">
+      <div class="row" style="flex-wrap:wrap;">
+        <input id="bal-input" type="text" value="Fe + Cl2 -> FeCl3" style="flex:1;min-width:190px;padding:9px 12px;border-radius:10px;border:1px solid rgba(56,189,248,0.45);background:#0f172a;color:#fff;font-size:13px;font-family:monospace;" />
+        <button id="btn-bal-run" class="btn btn-ok" type="button">⚖️ Cân bằng</button>
+      </div>
+      <div class="row scroll-x">
+        <button type="button" class="btn btn-sm bal-pre" data-eq="H2 + O2 -> H2O">H₂+O₂</button>
+        <button type="button" class="btn btn-sm bal-pre" data-eq="Fe + Cl2 -> FeCl3">Fe+Cl₂</button>
+        <button type="button" class="btn btn-sm bal-pre" data-eq="Al + HCl -> AlCl3 + H2">Al+HCl</button>
+        <button type="button" class="btn btn-sm bal-pre" data-eq="NaOH + H2SO4 -> Na2SO4 + H2O">NaOH+H₂SO₄</button>
+        <button type="button" class="btn btn-sm bal-pre" data-eq="CaCO3 + HCl -> CaCl2 + CO2 + H2O">CaCO₃+HCl</button>
+        <button type="button" class="btn btn-sm bal-pre" data-eq="Cu + HNO3 -> Cu(NO3)2 + NO2 + H2O">Cu+HNO₃</button>
+      </div>
+      <div id="bal-out" class="glass" style="border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:8px;"></div>
+      <div class="glass" style="border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:8px;">
+        <div style="font-size:12px;font-weight:800;color:#7dd3fc;">🧮 Máy tính Mol &amp; Thể tích khí (V_đktc = 22.4 L/mol • 25°C = 24.79 L/mol)</div>
+        <div class="row" style="flex-wrap:wrap;">
+          <select id="stoich-sel" style="flex:1;min-width:140px;"></select>
+          <input id="stoich-val" type="number" step="0.1" value="1" style="width:100px;" />
+          <select id="stoich-unit" style="width:120px;">
+            <option value="mol">mol</option>
+            <option value="g">gam (g)</option>
+            <option value="v224">V_đktc (22.4L)</option>
+            <option value="v2479">V_25°C (24.79L)</option>
+          </select>
+        </div>
+        <div id="stoich-out" style="font-size:11px;color:#e2e8f0;overflow-x:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REFERENCE MODAL (TRA CỨU) -->
+  <div id="ref-modal" class="modal hidden">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:15px;font-weight:800;">📖 Tra Cứu Hóa Học Nhanh</div>
+        <div style="font-size:10.5px;color:#94a3b8;">Dãy hoạt động kim loại, Kết tủa &amp; Thử màu ngọn lửa</div>
+      </div>
+      <button id="btn-ref-close" class="btn" type="button">✕</button>
+    </div>
+    <div class="row scroll-x" style="padding:9px 14px;">
+      <button type="button" class="btn btn-accent btn-sm ref-tab" data-rt="activity">⚡ Dãy hoạt động</button>
+      <button type="button" class="btn btn-sm ref-tab" data-rt="solubility">🧪 Kết tủa &amp; Tính tan</button>
+      <button type="button" class="btn btn-sm ref-tab" data-rt="flame">🔥 Thử ngọn lửa</button>
+    </div>
+    <div id="ref-body" class="scroll-y" style="flex:1;padding:0 14px 24px;display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+
+  <!-- QUIZ & MINI-GAMES MODAL (LUYỆN TẬP) -->
+  <div id="quiz-modal" class="modal hidden">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:15px;font-weight:800;">🎮 Luyện Tập &amp; Mini-Game Hóa Học 6–12</div>
+        <div class="row" style="margin-top:3px;">
+          <span id="quiz-score-lbl" style="font-size:10.5px;color:#fde68a;font-weight:700;">Điểm: 0/0 • Chuỗi: 0 • Lv.1</span>
+          <div class="xp-track"><div id="xp-fill" class="xp-fill"></div></div>
+        </div>
+      </div>
+      <button id="btn-quiz-close" class="btn" type="button">✕</button>
+    </div>
+    <div class="row scroll-x" style="padding:9px 14px;">
+      <button id="btn-mode-quiz" class="btn btn-accent btn-sm" type="button">📝 Trắc nghiệm</button>
+      <button id="btn-mode-fc" class="btn btn-sm" type="button">🃏 Flashcard</button>
+      <button id="btn-mode-balgame" class="btn btn-sm" type="button">⏱️ Cân bằng nhanh</button>
+      <button id="btn-mode-hunt" class="btn btn-sm" type="button">🎯 Săn nguyên tố</button>
+    </div>
+    <div class="scroll-y" style="flex:1;padding:0 14px 24px;display:flex;flex-direction:column;gap:10px;">
+      <div id="quiz-view" class="ref-box" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="fc-view" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="balgame-view" class="ref-box hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="hunt-view" class="ref-box hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ================= ERROR & TOAST ================= */
+      var errBanner = document.getElementById("err-banner");
+      var errText = document.getElementById("err-text");
+      document.getElementById("btn-err-close").addEventListener("click", function () { errBanner.classList.add("hidden"); });
+      function showErr(msg) {
+        if (errBanner && errText) { errText.textContent = "Lỗi: " + msg; errBanner.classList.remove("hidden"); }
+      }
+      window.addEventListener("error", function (e) { showErr(e.message || "Lỗi JavaScript"); });
+      window.addEventListener("unhandledrejection", function (e) { showErr(String(e.reason || "Promise bị từ chối")); });
+
+      var toastTimer = null;
+      function toast(msg) {
+        var el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg; el.classList.remove("hidden");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.add("hidden"); }, 2000);
+      }
+
+      /* ================= WEB AUDIO (GATED) ================= */
+      var soundOn = true, audioCtx = null;
+      function getAudio() {
+        if (!soundOn) return null;
+        try {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          return audioCtx;
+        } catch (e) { return null; }
+      }
+      function sfxBoom() {
+        var c = getAudio(); if (!c) return;
+        try {
+          var t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+          o.type = "triangle"; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.55);
+          g.gain.setValueAtTime(0.38, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+          o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.62);
+        } catch (e) {}
+      }
+      function sfxFizz() {
+        var c = getAudio(); if (!c) return;
+        try {
+          var t = c.currentTime, len = Math.floor(c.sampleRate * 0.35), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+          for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.25;
+          var n = c.createBufferSource(); n.buffer = buf;
+          var hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2200;
+          var g = c.createGain(); g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+          n.connect(hp); hp.connect(g); g.connect(c.destination); n.start(t);
+        } catch (e) {}
+      }
+      function sfxDrop() {
+        var c = getAudio(); if (!c) return;
+        try {
+          var t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+          o.type = "sine"; o.frequency.setValueAtTime(580, t); o.frequency.exponentialRampToValueAtTime(1180, t + 0.08);
+          g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.13);
+        } catch (e) {}
+      }
+
+      /* ================= 118 ELEMENTS ================= */
+      var CATS = {
+        alkali:     { label: "Kim loại kiềm",        color: "#f43f5e", metal: true },
+        alkaline:   { label: "Kiềm thổ",             color: "#fb923c", metal: true },
+        transition: { label: "Kim loại chuyển tiếp", color: "#eab308", metal: true },
+        post:       { label: "Kim loại yếu",         color: "#34d399", metal: true },
+        metalloid:  { label: "Á kim",                color: "#2dd4bf", metal: false },
+        nonmetal:   { label: "Phi kim",              color: "#38bdf8", metal: false },
+        halogen:    { label: "Halogen",              color: "#a78bfa", metal: false },
+        noble:      { label: "Khí hiếm",             color: "#c084fc", metal: false },
+        lanthanide: { label: "Lanthanide",           color: "#f472b6", metal: true },
+        actinide:   { label: "Actinide",             color: "#e879f9", metal: true }
+      };
+      var RAW_EL = [
+        [1,"H","Hydro",1.008,0,"nonmetal",1,1],[2,"He","Heli",4.003,2,"noble",1,18],
+        [3,"Li","Lithi",6.94,4,"alkali",2,1],[4,"Be","Beryli",9.012,5,"alkaline",2,2],
+        [5,"B","Bo",10.81,6,"metalloid",2,13],[6,"C","Carbon",12.01,6,"nonmetal",2,14],
+        [7,"N","Nitơ",14.01,7,"nonmetal",2,15],[8,"O","Oxy",16.00,8,"nonmetal",2,16],
+        [9,"F","Flo",19.00,10,"halogen",2,17],[10,"Ne","Neon",20.18,10,"noble",2,18],
+        [11,"Na","Natri",22.99,12,"alkali",3,1],[12,"Mg","Magie",24.31,12,"alkaline",3,2],
+        [13,"Al","Nhôm",26.98,14,"post",3,13],[14,"Si","Silic",28.09,14,"metalloid",3,14],
+        [15,"P","Photpho",30.97,16,"nonmetal",3,15],[16,"S","Lưu huỳnh",32.06,16,"nonmetal",3,16],
+        [17,"Cl","Clo",35.45,18,"halogen",3,17],[18,"Ar","Argon",39.95,22,"noble",3,18],
+        [19,"K","Kali",39.10,20,"alkali",4,1],[20,"Ca","Canxi",40.08,20,"alkaline",4,2],
+        [21,"Sc","Scandi",44.96,24,"transition",4,3],[22,"Ti","Titan",47.87,26,"transition",4,4],
+        [23,"V","Vanadi",50.94,28,"transition",4,5],[24,"Cr","Crom",52.00,28,"transition",4,6],
+        [25,"Mn","Mangan",54.94,30,"transition",4,7],[26,"Fe","Sắt",55.85,30,"transition",4,8],
+        [27,"Co","Coban",58.93,32,"transition",4,9],[28,"Ni","Niken",58.69,31,"transition",4,10],
+        [29,"Cu","Đồng",63.55,35,"transition",4,11],[30,"Zn","Kẽm",65.38,35,"transition",4,12],
+        [31,"Ga","Gali",69.72,39,"post",4,13],[32,"Ge","Germani",72.63,41,"metalloid",4,14],
+        [33,"As","Asen",74.92,42,"metalloid",4,15],[34,"Se","Selen",78.97,45,"nonmetal",4,16],
+        [35,"Br","Brom",79.90,45,"halogen",4,17],[36,"Kr","Krypton",83.80,48,"noble",4,18],
+        [37,"Rb","Rubidi",85.47,48,"alkali",5,1],[38,"Sr","Stronti",87.62,50,"alkaline",5,2],
+        [39,"Y","Ytri",88.91,50,"transition",5,3],[40,"Zr","Zirconi",91.22,51,"transition",5,4],
+        [41,"Nb","Niobi",92.91,52,"transition",5,5],[42,"Mo","Molipden",95.95,54,"transition",5,6],
+        [43,"Tc","Tecneti",98,55,"transition",5,7],[44,"Ru","Ruteni",101.1,57,"transition",5,8],
+        [45,"Rh","Rhodi",102.9,58,"transition",5,9],[46,"Pd","Paladi",106.4,60,"transition",5,10],
+        [47,"Ag","Bạc",107.9,61,"transition",5,11],[48,"Cd","Cadmi",112.4,64,"transition",5,12],
+        [49,"In","Indi",114.8,66,"post",5,13],[50,"Sn","Thiếc",118.7,69,"post",5,14],
+        [51,"Sb","Antimon",121.8,71,"metalloid",5,15],[52,"Te","Telu",127.6,76,"metalloid",5,16],
+        [53,"I","Iot",126.9,74,"halogen",5,17],[54,"Xe","Xenon",131.3,77,"noble",5,18],
+        [55,"Cs","Xesi",132.9,78,"alkali",6,1],[56,"Ba","Bari",137.3,81,"alkaline",6,2],
+        [57,"La","Lantan",138.9,82,"lanthanide",9,3],[58,"Ce","Xeri",140.1,82,"lanthanide",9,4],
+        [59,"Pr","Prazeodim",140.9,82,"lanthanide",9,5],[60,"Nd","Neodim",144.2,84,"lanthanide",9,6],
+        [61,"Pm","Prometi",145,84,"lanthanide",9,7],[62,"Sm","Samari",150.4,88,"lanthanide",9,8],
+        [63,"Eu","Europi",152.0,89,"lanthanide",9,9],[64,"Gd","Gadolini",157.3,93,"lanthanide",9,10],
+        [65,"Tb","Tebi",158.9,94,"lanthanide",9,11],[66,"Dy","Dysprosi",162.5,97,"lanthanide",9,12],
+        [67,"Ho","Holmi",164.9,98,"lanthanide",9,13],[68,"Er","Erbi",167.3,99,"lanthanide",9,14],
+        [69,"Tm","Thuli",168.9,100,"lanthanide",9,15],[70,"Yb","Yterbi",173.0,103,"lanthanide",9,16],
+        [71,"Lu","Luteti",175.0,104,"lanthanide",9,17],
+        [72,"Hf","Hafni",178.5,106,"transition",6,4],[73,"Ta","Tantan",180.9,108,"transition",6,5],
+        [74,"W","Vonfram",183.8,110,"transition",6,6],[75,"Re","Reni",186.2,111,"transition",6,7],
+        [76,"Os","Osimi",190.2,114,"transition",6,8],[77,"Ir","Iridi",192.2,115,"transition",6,9],
+        [78,"Pt","Platin",195.1,117,"transition",6,10],[79,"Au","Vàng",197.0,118,"transition",6,11],
+        [80,"Hg","Thủy ngân",200.6,121,"transition",6,12],[81,"Tl","Tali",204.4,123,"post",6,13],
+        [82,"Pb","Chì",207.2,125,"post",6,14],[83,"Bi","Bitmut",209.0,126,"post",6,15],
+        [84,"Po","Poloni",209,125,"metalloid",6,16],[85,"At","Atatin",210,125,"halogen",6,17],
+        [86,"Rn","Radon",222,136,"noble",6,18],
+        [87,"Fr","Franxi",223,136,"alkali",7,1],[88,"Ra","Radi",226,138,"alkaline",7,2],
+        [89,"Ac","Actini",227,138,"actinide",10,3],[90,"Th","Thori",232.0,142,"actinide",10,4],
+        [91,"Pa","Protactini",231.0,140,"actinide",10,5],[92,"U","Urani",238.0,146,"actinide",10,6],
+        [93,"Np","Neptuni",237,144,"actinide",10,7],[94,"Pu","Plutoni",244,150,"actinide",10,8],
+        [95,"Am","Americi",243,148,"actinide",10,9],[96,"Cm","Curi",247,151,"actinide",10,10],
+        [97,"Bk","Berkeli",247,150,"actinide",10,11],[98,"Cf","Californi",251,153,"actinide",10,12],
+        [99,"Es","Einsteini",252,154,"actinide",10,13],[100,"Fm","Fermi",257,157,"actinide",10,14],
+        [101,"Md","Mendelevi",258,157,"actinide",10,15],[102,"No","Nobeli",259,157,"actinide",10,16],
+        [103,"Lr","Lawrenci",266,164,"actinide",10,17],
+        [104,"Rf","Rutherfordi",267,163,"transition",7,4],[105,"Db","Dubni",268,163,"transition",7,5],
+        [106,"Sg","Seaborgi",269,163,"transition",7,6],[107,"Bh","Bohri",270,163,"transition",7,7],
+        [108,"Hs","Hassi",277,169,"transition",7,8],[109,"Mt","Meitneri",278,169,"transition",7,9],
+        [110,"Ds","Darmstadti",281,171,"transition",7,10],[111,"Rg","Roentgeni",282,171,"transition",7,11],
+        [112,"Cn","Copernici",285,173,"transition",7,12],[113,"Nh","Nihoni",286,173,"post",7,13],
+        [114,"Fl","Flerovi",289,175,"post",7,14],[115,"Mc","Moscovi",290,175,"post",7,15],
+        [116,"Lv","Livermori",293,177,"post",7,16],[117,"Ts","Tennessine",294,177,"halogen",7,17],
+        [118,"Og","Oganesson",294,176,"noble",7,18]
+      ];
+      var ELEMENTS = RAW_EL.map(function (r) {
+        return { z: r[0], symbol: r[1], name: r[2], mass: r[3], neutrons: r[4], cat: r[5], row: r[6], col: r[7] };
+      });
+      var EL_META = {
+        H:  { en:2.20, ox:"+1, -1", rad:53,  note:"Nguyên tử nhẹ nhất, tạo liên kết cộng hóa trị hoặc ion H⁺." },
+        He: { en:"—",  ox:"0",      rad:31,  note:"Khí hiếm trơ, dùng làm khí nâng khí cầu và làm lạnh siêu dẫn." },
+        C:  { en:2.55, ox:"-4, +2, +4", rad:77, note:"Nền tảng của hóa học hữu cơ, tạo mạch C–C đa dạng." },
+        N:  { en:3.04, ox:"-3..+5", rad:75, note:"Chiếm ~78% khí quyển, liên kết ba N≡N rất bền." },
+        O:  { en:3.44, ox:"-2, -1", rad:73, note:"Duy trì sự hô hấp và sự cháy, độ âm điện rất cao." },
+        Na: { en:0.93, ox:"+1",     rad:186, note:"Kim loại kiềm mềm, phản ứng mãnh liệt với nước." },
+        Mg: { en:1.31, ox:"+2",     rad:160, note:"Kim loại kiềm thổ, cháy sáng chói tạo MgO." },
+        Al: { en:1.61, ox:"+3",     rad:143, note:"Kim loại lưỡng tính (tác dụng cả axit và kiềm mạnh)." },
+        Cl: { en:3.16, ox:"-1..+7", rad:99,  note:"Halogen có tính oxi hóa mạnh, khử trùng nước." },
+        K:  { en:0.82, ox:"+1",     rad:227, note:"Kim loại kiềm hoạt động mạnh hơn Na, ngọn lửa tím." },
+        Ca: { en:1.00, ox:"+2",     rad:197, note:"Thành phần chính của đá vôi, vỏ trứng, xương." },
+        Fe: { en:1.83, ox:"+2, +3", rad:156, note:"Kim loại chuyển tiếp phổ biến nhất trong luyện kim." },
+        Cu: { en:1.90, ox:"+1, +2", rad:140, note:"Dẫn điện tốt, muối Cu²⁺ thường có màu xanh lam." },
+        Zn: { en:1.65, ox:"+2",     rad:139, note:"Dùng mạ kẽm chống ăn mòn, tác dụng axit giải phóng H₂." },
+        Ag: { en:1.93, ox:"+1",     rad:165, note:"Dẫn điện tốt nhất, AgCl là kết tủa trắng đặc trưng." },
+        Ba: { en:0.89, ox:"+2",     rad:222, note:"BaSO₄ không tan trong axit, dùng chụp X-quang tiêu hóa." },
+        Au: { en:2.54, ox:"+1, +3", rad:166, note:"Kim loại quý trơ hóa học, không bị oxi hóa bởi O₂." }
+      };
+      function shellsForZ(z) {
+        var cap = [2, 8, 18, 32, 32, 18, 8], rem = z, out = [];
+        for (var i = 0; i < cap.length && rem > 0; i++) { var n = Math.min(rem, cap[i]); out.push(n); rem -= n; }
+        return out;
+      }
+      function valenceElectrons(z) {
+        var s = shellsForZ(z);
+        if (!s.length) return 0;
+        if (z > 20 && z <= 30) return Math.min(12, 2 + (z - 20));
+        return s[s.length - 1];
+      }
+      function electronConfig(z) {
+        var order = [
+          ["1s",2],["2s",2],["2p",6],["3s",2],["3p",6],["4s",2],["3d",10],["4p",6],
+          ["5s",2],["4d",10],["5p",6],["6s",2],["4f",14],["5d",10],["6p",6],["7s",2],["5f",14],["6d",10],["7p",6]
+        ];
+        var rem = z, parts = [];
+        var sup = { "0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹" };
+        function toSup(n) { return String(n).replace(/[0-9]/g, function (d) { return sup[d] || d; }); }
+        for (var i = 0; i < order.length && rem > 0; i++) {
+          var take = Math.min(rem, order[i][1]);
+          parts.push(order[i][0] + toSup(take));
+          rem -= take;
+        }
+        return parts.slice(-4).join("");
+      }
+      function elBySym(sym) {
+        for (var i = 0; i < ELEMENTS.length; i++) if (ELEMENTS[i].symbol === sym) return ELEMENTS[i];
+        return ELEMENTS[0];
+      }
+      function elByZ(z) {
+        for (var i = 0; i < ELEMENTS.length; i++) if (ELEMENTS[i].z === z) return ELEMENTS[i];
+        return ELEMENTS[0];
+      }
+
+      /* ================= REAGENTS, ACIDS, BASES, 6-12, ORGANIC ================= */
+      var REAGENTS = [
+        { id:"H2", sym:"H₂", name:"Khí Hydro", g:"salt", color:"#38bdf8" },
+        { id:"O2", sym:"O₂", name:"Khí Oxy", g:"salt", color:"#0ea5e9" },
+        { id:"H2O", sym:"H₂O", name:"Nước cất", g:"salt", color:"#0284c7" },
+        { id:"HCl", sym:"HCl", name:"Axit clohiđric", g:"acid", color:"#facc15" },
+        { id:"H2SO4", sym:"H₂SO₄", name:"Axit sunfuric", g:"acid", color:"#eab308" },
+        { id:"HNO3", sym:"HNO₃", name:"Axit nitric", g:"acid", color:"#fb923c" },
+        { id:"CH3COOH", sym:"CH₃COOH", name:"Giấm ăn", g:"acid", color:"#fde047" },
+        { id:"NaOH", sym:"NaOH", name:"Xút / NaOH", g:"base", color:"#38bdf8" },
+        { id:"KOH", sym:"KOH", name:"Kali hiđroxit", g:"base", color:"#818cf8" },
+        { id:"CaOH2", sym:"Ca(OH)₂", name:"Nước vôi trong", g:"base", color:"#e2e8f0" },
+        { id:"BaOH2", sym:"Ba(OH)₂", name:"Bari hiđroxit", g:"base", color:"#cbd5e1" },
+        { id:"NH3", sym:"NH₃", name:"Amoniac", g:"base", color:"#22d3ee" },
+        { id:"NaCl", sym:"NaCl", name:"Muối ăn", g:"salt", color:"#f1f5f9" },
+        { id:"CuSO4", sym:"CuSO₄", name:"Đồng(II) sunfat", g:"salt", color:"#0284c7" },
+        { id:"FeCl3", sym:"FeCl₃", name:"Sắt(III) clorua", g:"salt", color:"#b45309" },
+        { id:"CaCO3", sym:"CaCO₃", name:"Đá vôi", g:"salt", color:"#f8fafc" },
+        { id:"NaHCO3", sym:"NaHCO₃", name:"Baking soda", g:"salt", color:"#ffffff" },
+        { id:"WIRE_CU", sym:"Cu (dây)", name:"Dây đồng", g:"everyday", color:"#d97706" },
+        { id:"NAIL_FE", sym:"Fe (đinh)", name:"Đinh sắt", g:"everyday", color:"#64748b" },
+        { id:"AL_FOIL", sym:"Al (lá)", name:"Giấy bạc nhôm", g:"everyday", color:"#cbd5e1" },
+        { id:"ZN_METAL", sym:"Zn (viên)", name:"Kẽm hạt", g:"everyday", color:"#94a3b8" },
+        { id:"EGG", sym:"Vỏ trứng", name:"Vỏ trứng (CaCO₃)", g:"everyday", color:"#fef3c7" },
+        { id:"LITMUS", sym:"Quỳ tím", name:"Giấy quỳ tím", g:"everyday", color:"#a855f7" },
+        { id:"PHENOL", sym:"PP", name:"Phenolphthalein", g:"everyday", color:"#f472b6" }
+      ];
+      function rgById(id) { for (var i = 0; i < REAGENTS.length; i++) if (REAGENTS[i].id === id) return REAGENTS[i]; return null; }
+      function rgFromEl(el) { return { id:"EL_" + el.symbol, sym:el.symbol, name:el.name, g:"element", color:CATS[el.cat].color }; }
+      var ACIDS = {
+        HCl: { n:"HCl", h:1, s:true }, H2SO4: { n:"H₂SO₄", h:2, s:true },
+        HNO3: { n:"HNO₃", h:1, s:true }, CH3COOH: { n:"CH₃COOH", h:1, s:false }
+      };
+      var BASES = {
+        NaOH: { n:"NaOH", oh:1, s:true }, KOH: { n:"KOH", oh:1, s:true },
+        CaOH2: { n:"Ca(OH)₂", oh:2, s:true }, BaOH2: { n:"Ba(OH)₂", oh:2, s:true }, NH3: { n:"NH₃", oh:1, s:false }
+      };
+      var PRESETS = {
+        "H2+O2":      [rgById("H2"), rgById("O2"), null],
+        "Na+H2O":     [rgFromEl(elBySym("Na")), rgById("H2O"), null],
+        "Fe+HCl":     [rgById("NAIL_FE"), rgById("HCl"), null],
+        "Al+HCl":     [rgById("AL_FOIL"), rgById("HCl"), null],
+        "Mg+O2":      [rgFromEl(elBySym("Mg")), rgById("O2"), null],
+        "Fe+CuSO4":   [rgById("NAIL_FE"), rgById("CuSO4"), null],
+        "Zn+H2SO4":   [rgById("ZN_METAL"), rgById("H2SO4"), null],
+        "Al+NaOH":    [rgById("AL_FOIL"), rgById("NaOH"), null],
+        "NaHCO3+HCl": [rgById("NaHCO3"), rgById("HCl"), null],
+        "Cu+HNO3":    [rgById("WIRE_CU"), rgById("HNO3"), null],
+        "CaCO3+HCl":  [rgById("EGG"), rgById("HCl"), null],
+        "CuSO4+NaOH": [rgById("CuSO4"), rgById("NaOH"), null],
+        "FeCl3+NaOH": [rgById("FeCl3"), rgById("NaOH"), null]
+      };
+      var CURR_6_12 = {
+        6:  [{ title:"Nguyên tử Hydro (H)", note:"Cấu tạo đơn giản nhất (Z=1)", z:1 }, { title:"Thử lửa Natri (Na)", note:"Ngọn lửa vàng rực đặc trưng", z:11 }],
+        7:  [{ title:"Nguyên tử Carbon (C)", note:"Hạt nhân 6p, 6n và 6e⁻", z:6 }, { title:"Mg cháy trong O₂", note:"Ánh sáng trắng chói tạo MgO", preset:"Mg+O2" }],
+        8:  [{ title:"Nổ hỗn hợp H₂ + O₂", note:"Phản ứng tỏa nhiệt mạnh", preset:"H2+O2" }, { title:"Đinh sắt + CuSO₄", note:"Kim loại mạnh đẩy kim loại yếu", preset:"Fe+CuSO4" }],
+        9:  [{ title:"Nhôm + HCl", note:"2Al + 6HCl → 2AlCl₃ + 3H₂", preset:"Al+HCl" }, { title:"Baking soda + HCl", note:"Sủi bọt khí CO₂", preset:"NaHCO3+HCl" }],
+        10: [{ title:"Natri + Nước", note:"Kim loại kiềm nổ mạnh", preset:"Na+H2O" }, { title:"Kẽm + H₂SO₄", note:"Điều chế khí H₂ trong PTN", preset:"Zn+H2SO4" }],
+        11: [{ title:"Chuẩn độ HCl + NaOH", note:"Phenolphthalein đổi màu hồng", ab:{ a:"HCl", b:"NaOH", ind:"phenol" } }, { title:"Nhôm + NaOH", note:"Tính lưỡng tính của Al", preset:"Al+NaOH" }],
+        12: [{ title:"CuSO₄ + NaOH", note:"Kết tủa keo xanh Cu(OH)₂", preset:"CuSO4+NaOH" }, { title:"Este hóa CH₃COOH", note:"Mùi thơm etyl axetat", org:"CH3COOC2H5" }]
+      };
+      var CPK = {
+        C: { col:"#334155", r:0.56, lbl:"C" }, H: { col:"#f8fafc", r:0.34, lbl:"H" },
+        O: { col:"#ef4444", r:0.50, lbl:"O" }, N: { col:"#3b82f6", r:0.52, lbl:"N" },
+        Cl: { col:"#22c55e", r:0.58, lbl:"Cl" }
+      };
+      var ORGANIC = [
+        { id:"CH4", name:"Metan", f:"CH₄", grp:"Ankan", hyb:"sp³", ctct:"CH₄", props:"Khí không màu, khí thiên nhiên.", chem:"Cháy tạo CO₂ + H₂O.", eq:"CH₄ + 2O₂ → CO₂ + 2H₂O", atoms:[["C",0,0,0],["H",1.2,1.2,1.2],["H",-1.2,-1.2,1.2],["H",-1.2,1.2,-1.2],["H",1.2,-1.2,-1.2]], bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1]] },
+        { id:"C2H6", name:"Etan", f:"C₂H₆", grp:"Ankan", hyb:"sp³", ctct:"CH₃–CH₃", props:"Khí không màu, không mùi.", chem:"Cháy, thế halogen.", eq:"2C₂H₆ + 7O₂ → 4CO₂ + 6H₂O", atoms:[["C",-0.9,0,0],["C",0.9,0,0],["H",-1.5,1.1,0.7],["H",-1.5,-1.0,0.8],["H",-1.5,0,-1.2],["H",1.5,1.1,-0.7],["H",1.5,-1.0,-0.8],["H",1.5,0,1.2]], bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1],[1,5,1],[1,6,1],[1,7,1]] },
+        { id:"C2H4", name:"Etilen", f:"C₂H₄", grp:"Anken", hyb:"sp²", ctct:"CH₂=CH₂", props:"Khí kích thích quả chín.", chem:"Cộng Br₂, trùng hợp PE.", eq:"C₂H₄ + 3O₂ → 2CO₂ + 2H₂O", atoms:[["C",-0.85,0,0],["C",0.85,0,0],["H",-1.55,1.0,0],["H",-1.55,-1.0,0],["H",1.55,1.0,0],["H",1.55,-1.0,0]], bonds:[[0,1,2],[0,2,1],[0,3,1],[1,4,1],[1,5,1]] },
+        { id:"C2H2", name:"Axetilen", f:"C₂H₂", grp:"Ankin", hyb:"sp", ctct:"CH≡CH", props:"Khí dùng trong đèn xì hàn.", chem:"Cộng Br₂, cháy tỏa nhiệt cao.", eq:"2C₂H₂ + 5O₂ → 4CO₂ + 2H₂O", atoms:[["C",-0.75,0,0],["C",0.75,0,0],["H",-1.95,0,0],["H",1.95,0,0]], bonds:[[0,1,3],[0,2,1],[1,3,1]] },
+        { id:"C6H6", name:"Benzen", f:"C₆H₆", grp:"Aren", hyb:"sp²", ctct:"Vòng thơm 6 cạnh", props:"Chất lỏng mùi thơm đặc trưng.", chem:"Thế Br₂ (Fe, t°).", eq:"2C₆H₆ + 15O₂ → 12CO₂ + 6H₂O", atoms:(function(){var a=[];for(var i=0;i<6;i++){var t=i*Math.PI/3;a.push(["C",Math.cos(t)*1.4,Math.sin(t)*1.4,0]);a.push(["H",Math.cos(t)*2.45,Math.sin(t)*2.45,0]);}return a;})(), bonds:[[0,2,4],[2,4,4],[4,6,4],[6,8,4],[8,10,4],[10,0,4],[0,1,1],[2,3,1],[4,5,1],[6,7,1],[8,9,1],[10,11,1]] },
+        { id:"CH3OH", name:"Metanol", f:"CH₃OH", grp:"Ancol", hyb:"sp³", ctct:"CH₃–OH", props:"Chất lỏng độc, dễ cháy.", chem:"Tác dụng Na tạo H₂.", eq:"2CH₃OH + 3O₂ → 2CO₂ + 4H₂O", atoms:[["C",-0.7,0,0],["O",0.8,0.2,0],["H",1.55,-0.45,0],["H",-1.15,1.0,0.4],["H",-1.15,-0.6,0.85],["H",-1.15,-0.4,-0.9]], bonds:[[0,1,1],[1,2,1],[0,3,1],[0,4,1],[0,5,1]] },
+        { id:"C2H5OH", name:"Etanol", f:"C₂H₅OH", grp:"Ancol", hyb:"sp³", ctct:"CH₃–CH₂–OH", props:"Chất lỏng tan vô hạn trong nước.", chem:"Tác dụng Na, este hóa.", eq:"C₂H₅OH + 3O₂ → 2CO₂ + 3H₂O", atoms:[["C",-1.1,0,0],["C",0.45,0.2,0],["O",1.35,-0.85,0],["H",2.2,-0.5,0],["H",-1.5,1.0,0.4],["H",-1.5,-0.55,0.8],["H",-1.5,-0.55,-0.8],["H",0.75,1.1,0.5],["H",0.75,1.1,-0.5]], bonds:[[0,1,1],[1,2,1],[2,3,1],[0,4,1],[0,5,1],[0,6,1],[1,7,1],[1,8,1]] },
+        { id:"C3H8O3", name:"Glixerol", f:"C₃H₅(OH)₃", grp:"Ancol đa chức", hyb:"sp³", ctct:"CH₂(OH)–CH(OH)–CH₂(OH)", props:"Chất lỏng sánh, vị ngọt.", chem:"Hòa tan Cu(OH)₂.", eq:"2C₃H₈O₃ + 7O₂ → 6CO₂ + 8H₂O", atoms:[["C",-1.3,0,0],["C",0,0.55,0],["C",1.3,0,0],["O",-1.8,-1.1,0],["O",0,1.75,0],["O",1.8,-1.1,0]], bonds:[[0,1,1],[1,2,1],[0,3,1],[1,4,1],[2,5,1]] },
+        { id:"HCHO", name:"Fomanđehit", f:"HCHO", grp:"Anđehit", hyb:"sp²", ctct:"H–CH=O", props:"Khí mùi hắc.", chem:"Tráng bạc tạo Ag.", eq:"HCHO + O₂ → CO₂ + H₂O", atoms:[["C",0,0,0],["O",1.25,0.4,0],["H",-1.0,0.85,0],["H",-1.0,-0.85,0]], bonds:[[0,1,2],[0,2,1],[0,3,1]] },
+        { id:"CH3COOH", name:"Axit axetic", f:"CH₃COOH", grp:"Axit", hyb:"sp²", ctct:"CH₃–COOH", props:"Vị chua (giấm ăn).", chem:"Làm đỏ quỳ tím, este hóa.", eq:"CH₃COOH + 2O₂ → 2CO₂ + 2H₂O", atoms:[["C",-0.8,0,0],["C",0.8,0,0],["O",1.5,1.1,0],["O",1.4,-1.1,0],["H",2.35,-1.0,0],["H",-1.3,1.0,0.4],["H",-1.3,-0.55,0.8],["H",-1.3,-0.55,-0.8]], bonds:[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[0,5,1],[0,6,1],[0,7,1]] },
+        { id:"CH3COOC2H5", name:"Etyl axetat", f:"CH₃COOC₂H₅", grp:"Este", hyb:"sp²/sp³", ctct:"CH₃–COO–C₂H₅", props:"Chất lỏng mùi thơm hoa quả.", chem:"Thủy phân trong kiềm.", eq:"C₄H₈O₂ + 5O₂ → 4CO₂ + 4H₂O", atoms:[["C",-1.5,0,0],["C",-0.2,0.2,0],["O",-0.1,1.45,0],["O",0.9,-0.6,0],["C",2.1,-0.2,0],["C",3.1,0.6,0]], bonds:[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1]] },
+        { id:"CH3NH2", name:"Metylamin", f:"CH₃NH₂", grp:"Amin", hyb:"sp³", ctct:"CH₃–NH₂", props:"Khí mùi khai.", chem:"Làm xanh quỳ tím.", eq:"4CH₃NH₂ + 9O₂ → 4CO₂ + 10H₂O + 2N₂", atoms:[["C",-0.75,0,0],["N",0.75,0.1,0],["H",1.4,0.85,0.4],["H",1.4,-0.7,0.4],["H",-1.2,0.9,0.5],["H",-1.2,-0.5,0.8],["H",-1.2,-0.4,-0.9]], bonds:[[0,1,1],[1,2,1],[1,3,1],[0,4,1],[0,5,1],[0,6,1]] },
+        { id:"CH3Cl", name:"Clometan", f:"CH₃Cl", grp:"Halogen", hyb:"sp³", ctct:"CH₃–Cl", props:"Khí không màu.", chem:"Thủy phân với NaOH.", eq:"CH₃Cl + NaOH → CH₃OH + NaCl", atoms:[["C",-0.2,0,0],["Cl",1.45,0,0],["H",-0.8,1.05,0.5],["H",-0.8,-1.05,0.5],["H",-0.8,0,-1.15]], bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1]] },
+        { id:"C6H12O6", name:"Glucozơ", f:"C₆H₁₂O₆", grp:"Cacbohiđrat", hyb:"sp³", ctct:"Mạch vòng 6 cạnh", props:"Chất rắn ngọt.", chem:"Tráng bạc, lên men rượu.", eq:"C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O", atoms:[["C",-1.2,0.7,0],["C",0,1.4,0],["C",1.2,0.7,0],["C",1.2,-0.7,0],["C",0,-1.4,0],["O",-1.2,-0.7,0]], bonds:[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,0,1]] },
+        { id:"Gly", name:"Glyxin", f:"H₂N–CH₂–COOH", grp:"Amino axit", hyb:"sp³/sp²", ctct:"H₂N–CH₂–COOH", props:"Tinh thể trắng, vị ngọt.", chem:"Tính lưỡng tính.", eq:"4C₂H₅NO₂ + 9O₂ → 8CO₂ + 10H₂O + 2N₂", atoms:[["N",-1.9,0,0],["C",-0.55,0.2,0],["C",0.9,0,0],["O",1.6,1.15,0],["O",1.6,-1.1,0],["H",2.5,-0.95,0]], bonds:[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[4,5,1]] }
+      ];
+
+      var ACTIVITY_SERIES = ["K","Na","Ba","Ca","Mg","Al","Zn","Fe","Ni","Sn","Pb","H","Cu","Ag","Au"];
+      var PRECIP_RULES = [
+        { f:"BaSO₄", col:"#f8fafc", desc:"Kết tủa trắng, không tan trong axit mạnh." },
+        { f:"AgCl",  col:"#e2e8f0", desc:"Kết tủa trắng, hóa đen ngoài ánh sáng." },
+        { f:"Cu(OH)₂", col:"#0284c7", desc:"Kết tủa keo xanh lam, tan trong axit." },
+        { f:"Fe(OH)₃", col:"#b45309", desc:"Kết tủa nâu đỏ đặc trưng của Fe³⁺." },
+        { f:"CaCO₃", col:"#fef9c3", desc:"Kết tủa trắng, sủi bọt CO₂ khi gặp axit." }
+      ];
+      var FLAME_TESTS = [
+        { el:"Na", name:"Natri", col:"#fbbf24", desc:"Vàng rực" },
+        { el:"K",  name:"Kali",  col:"#c084fc", desc:"Tím nhạt" },
+        { el:"Cu", name:"Đồng",  col:"#10b981", desc:"Xanh lục – lam" },
+        { el:"Ca", name:"Canxi", col:"#fb923c", desc:"Đỏ cam" },
+        { el:"Ba", name:"Bari",  col:"#84cc16", desc:"Vàng lục" }
+      ];
+
+      /* ================= GAUSSIAN EQUATION BALANCER & MOLAR MASS ================= */
+      function formatSub(s) {
+        var map = { "0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉" };
+        return String(s).replace(/[0-9]/g, function (d) { return map[d] || d; });
+      }
+      function toAsciiFormula(s) {
+        var map = { "₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9" };
+        return String(s).replace(/[₀-₉]/g, function (d) { return map[d] || d; })
+          .replace(/[↑↓]/g, "").replace(/\([^)]*t°[^)]*\)/gi, "").replace(/^\s*\d+\s*/, "").trim();
+      }
+      function parseFormula(raw) {
+        var str = toAsciiFormula(raw).replace(/\s+/g, "");
+        if (!str) return null;
+        var stack = [{}], i = 0;
+        while (i < str.length) {
+          var ch = str[i];
+          if (ch === "(") { stack.push({}); i++; }
+          else if (ch === ")") {
+            i++;
+            var ns = ""; while (i < str.length && /[0-9]/.test(str[i])) ns += str[i++];
+            var mult = ns ? parseInt(ns, 10) : 1;
+            if (stack.length < 2) return null;
+            var grp = stack.pop(), top = stack[stack.length - 1];
+            Object.keys(grp).forEach(function (k) { top[k] = (top[k] || 0) + grp[k] * mult; });
+          } else if (/[A-Z]/.test(ch)) {
+            var sym = ch; i++;
+            while (i < str.length && /[a-z]/.test(str[i])) sym += str[i++];
+            var ns2 = ""; while (i < str.length && /[0-9]/.test(str[i])) ns2 += str[i++];
+            var cnt = ns2 ? parseInt(ns2, 10) : 1;
+            var cur = stack[stack.length - 1];
+            cur[sym] = (cur[sym] || 0) + cnt;
+          } else { return null; }
+        }
+        return stack.length === 1 ? stack[0] : null;
+      }
+      function molarMass(formula) {
+        var p = parseFormula(formula);
+        if (!p) return 0;
+        var sum = 0;
+        Object.keys(p).forEach(function (sym) { sum += elBySym(sym).mass * p[sym]; });
+        return sum;
+      }
+      function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b !== 0) { var t = b; b = a % b; a = t; } return a || 1; }
+      function lcm(a, b) { return Math.abs(a * b) / gcd(a, b); }
+      function frac(n, d) { if (d < 0) { n = -n; d = -d; } var g2 = gcd(n, d); return { n: n / g2, d: d / g2 }; }
+      function fAdd(a, b) { return frac(a.n * b.d + b.n * a.d, a.d * b.d); }
+      function fSub(a, b) { return frac(a.n * b.d - b.n * a.d, a.d * b.d); }
+      function fMul(a, b) { return frac(a.n * b.n, a.d * b.d); }
+      function fDiv(a, b) { return frac(a.n * b.d, a.d * b.n); }
+
+      function balanceEquation(rawEq) {
+        var norm = String(rawEq || "").replace(/→|=>|=|⇄/g, "->").replace(/\s*\(t°\)\s*/gi, "");
+        var parts = norm.split("->");
+        if (parts.length !== 2) return { ok: false, err: "Cần đúng 1 dấu → (hoặc ->)." };
+        var leftRaw = parts[0].split("+").map(function (s) { return s.trim(); }).filter(Boolean);
+        var rightRaw = parts[1].split("+").map(function (s) { return s.trim(); }).filter(Boolean);
+        if (!leftRaw.length || !rightRaw.length) return { ok: false, err: "Thiếu chất tham gia hoặc sản phẩm." };
+        var leftClean = leftRaw.map(toAsciiFormula), rightClean = rightRaw.map(toAsciiFormula);
+        var all = leftClean.concat(rightClean);
+        var parsed = all.map(parseFormula);
+        if (parsed.some(function (p) { return !p || !Object.keys(p).length; })) {
+          return { ok: false, err: "Không đọc được công thức hóa học. VD: Fe + Cl2 -> FeCl3" };
+        }
+        var elSet = {};
+        parsed.forEach(function (p) { Object.keys(p).forEach(function (k) { elSet[k] = true; }); });
+        var els = Object.keys(elSet);
+        var nCols = all.length, nRows = els.length;
+        var mat = els.map(function (el) {
+          return parsed.map(function (p, ci) {
+            var v = p[el] || 0;
+            return frac(ci < leftClean.length ? v : -v, 1);
+          });
+        });
+        var pivotCols = [], row = 0;
+        for (var col = 0; col < nCols && row < nRows; col++) {
+          var piv = -1;
+          for (var r = row; r < nRows; r++) if (mat[r][col].n !== 0) { piv = r; break; }
+          if (piv === -1) continue;
+          var tmp = mat[row]; mat[row] = mat[piv]; mat[piv] = tmp;
+          var pv = mat[row][col];
+          for (var c = col; c < nCols; c++) mat[row][c] = fDiv(mat[row][c], pv);
+          for (var r2 = 0; r2 < nRows; r2++) {
+            if (r2 === row || mat[r2][col].n === 0) continue;
+            var factor = mat[r2][col];
+            for (var c2 = col; c2 < nCols; c2++) mat[r2][c2] = fSub(mat[r2][c2], fMul(factor, mat[row][c2]));
+          }
+          pivotCols.push(col); row++;
+        }
+        var freeCols = [];
+        for (var fc = 0; fc < nCols; fc++) if (pivotCols.indexOf(fc) < 0) freeCols.push(fc);
+        if (!freeCols.length) return { ok: false, err: "Không có nghiệm nguyên dương không tầm thường." };
+        var sol = []; for (var si = 0; si < nCols; si++) sol.push(frac(0, 1));
+        sol[freeCols[0]] = frac(1, 1);
+        for (var pi = pivotCols.length - 1; pi >= 0; pi--) {
+          var pc = pivotCols[pi], sum = frac(0, 1);
+          for (var cc = pc + 1; cc < nCols; cc++) sum = fAdd(sum, fMul(mat[pi][cc], sol[cc]));
+          sol[pc] = fMul(sum, frac(-1, 1));
+        }
+        var denom = 1;
+        sol.forEach(function (f) { denom = lcm(denom, f.d); });
+        var ints = sol.map(function (f) { return Math.round((f.n * denom) / f.d); });
+        if (ints.some(function (x) { return x <= 0; })) {
+          if (ints.every(function (x) { return x < 0; })) ints = ints.map(function (x) { return -x; });
+          else return { ok: false, err: "Không cân bằng được hệ số nguyên dương." };
+        }
+        var divAll = ints[0];
+        ints.forEach(function (x) { divAll = gcd(divAll, x); });
+        ints = ints.map(function (x) { return x / divAll; });
+        var lBefore = {}, rBefore = {}, lAfter = {}, rAfter = {};
+        els.forEach(function (el) { lBefore[el] = 0; rBefore[el] = 0; lAfter[el] = 0; rAfter[el] = 0; });
+        parsed.forEach(function (p, ci) {
+          var isL = ci < leftClean.length, coef = ints[ci];
+          els.forEach(function (el) {
+            var v = p[el] || 0;
+            if (isL) { lBefore[el] += v; lAfter[el] += v * coef; }
+            else { rBefore[el] += v; rAfter[el] += v * coef; }
+          });
+        });
+        return {
+          ok: true, els: els, left: leftClean, right: rightClean,
+          leftCoefs: ints.slice(0, leftClean.length), rightCoefs: ints.slice(leftClean.length),
+          lBefore: lBefore, rBefore: rBefore, lAfter: lAfter, rAfter: rAfter,
+          unbalancedText: leftClean.map(formatSub).join(" + ") + " → " + rightClean.map(formatSub).join(" + ")
+        };
+      }
+      function formatBalancedHTML(res) {
+        var L = res.left.map(function (f, i) {
+          var c = res.leftCoefs[i];
+          return (c > 1 ? '<span style="color:#fbbf24;font-weight:900;">' + c + '</span>' : '') + formatSub(f);
+        }).join(" + ");
+        var R = res.right.map(function (f, i) {
+          var c = res.rightCoefs[i];
+          return (c > 1 ? '<span style="color:#34d399;font-weight:900;">' + c + '</span>' : '') + formatSub(f);
+        }).join(" + ");
+        return L + ' <span style="color:#38bdf8;">→</span> ' + R;
+      }
+      function formatAtomTableHTML(res) {
+        var rows = res.els.map(function (el) {
+          return '<tr><td style="padding:2px 6px;font-weight:800;color:#7dd3fc;">' + el + '</td>' +
+            '<td style="padding:2px 6px;text-align:center;">' + res.lBefore[el] + ' / ' + res.rBefore[el] + '</td>' +
+            '<td style="padding:2px 6px;text-align:center;color:#6ee7b7;font-weight:800;">' + res.lAfter[el] + ' = ' + res.rAfter[el] + ' ✓</td></tr>';
+        }).join("");
+        return '<table style="width:100%;border-collapse:collapse;"><thead><tr style="color:#94a3b8;font-size:9px;border-bottom:1px solid rgba(148,163,184,0.2);"><th style="text-align:left;padding:2px 6px;">Nguyên tố</th><th>Trước (T/P)</th><th>Sau (T=P)</th></tr></thead><tbody>' + rows + '</tbody></table>';
+      }
+
+      var lastBalancedRes = null;
+      function updateStoich() {
+        var out = document.getElementById("stoich-out");
+        if (!lastBalancedRes || !lastBalancedRes.ok) { out.textContent = "Cân bằng phương trình trước để tính mol."; return; }
+        var all = lastBalancedRes.left.concat(lastBalancedRes.right);
+        var coefs = lastBalancedRes.leftCoefs.concat(lastBalancedRes.rightCoefs);
+        var idx = Math.max(0, Math.min(all.length - 1, Number(document.getElementById("stoich-sel").value || 0)));
+        var rawVal = Math.max(0, Number(document.getElementById("stoich-val").value || 0));
+        var unit = document.getElementById("stoich-unit").value;
+        var Mref = molarMass(all[idx]) || 1;
+        var nRef = rawVal;
+        if (unit === "g") nRef = rawVal / Mref;
+        else if (unit === "v224") nRef = rawVal / 22.4;
+        else if (unit === "v2479") nRef = rawVal / 24.79;
+
+        var rows = all.map(function (f, i) {
+          var Mi = molarMass(f), ni = nRef * (coefs[i] / coefs[idx]), mi = ni * Mi;
+          var isGas = /^(H2|O2|N2|CO2|NO2|Cl2|CH4|C2H4|C2H2|NH3)$/.test(f);
+          var vStr = isGas ? ((ni * 22.4).toFixed(2) + " / " + (ni * 24.79).toFixed(2) + " L") : "—";
+          return '<tr><td style="padding:3px 6px;font-weight:800;color:' + (i < lastBalancedRes.left.length ? '#fbbf24' : '#34d399') + ';">' + formatSub(f) + '</td>' +
+            '<td style="padding:3px 6px;text-align:right;">' + Mi.toFixed(2) + '</td>' +
+            '<td style="padding:3px 6px;text-align:right;">' + ni.toFixed(3) + '</td>' +
+            '<td style="padding:3px 6px;text-align:right;font-weight:800;color:#fff;">' + mi.toFixed(2) + ' g</td>' +
+            '<td style="padding:3px 6px;text-align:right;color:#7dd3fc;">' + vStr + '</td></tr>';
+        }).join("");
+        out.innerHTML = '<table style="width:100%;border-collapse:collapse;"><thead><tr style="color:#94a3b8;font-size:9.5px;border-bottom:1px solid rgba(148,163,184,0.2);"><th style="text-align:left;padding:3px 6px;">Chất</th><th style="text-align:right;">M</th><th style="text-align:right;">n (mol)</th><th style="text-align:right;">m (g)</th><th style="text-align:right;">V (đktc/25°C)</th></tr></thead><tbody>' + rows + '</tbody></table>';
+      }
+
+      function renderBalancer(eqStr) {
+        var out = document.getElementById("bal-out");
+        var res = balanceEquation(eqStr);
+        lastBalancedRes = res;
+        if (!res.ok) { out.innerHTML = '<div style="color:#fca5a5;font-size:12px;font-weight:700;">' + res.err + '</div>'; updateStoich(); return; }
+        var steps = res.els.map(function (el, idx) {
+          var lt = res.left.map(function (f, i) { return (res.leftCoefs[i] > 1 ? res.leftCoefs[i] : "") + formatSub(f); }).join(" + ");
+          return '<div style="font-size:11px;color:#cbd5e1;">Bước ' + (idx + 1) + ' — Bảo toàn <strong>' + el + '</strong>: vế trái <strong>' + res.lAfter[el] + '</strong> = vế phải <strong>' + res.rAfter[el] + '</strong> (' + lt + ').</div>';
+        }).join("");
+        out.innerHTML =
+          '<div style="font-size:10px;color:#94a3b8;">Chưa cân bằng:</div>' +
+          '<div class="eq-box" style="color:#cbd5e1;">' + res.unbalancedText + '</div>' +
+          '<div style="font-size:10px;color:#34d399;font-weight:800;margin-top:2px;">Đã cân bằng:</div>' +
+          '<div class="eq-box" style="font-size:14px;color:#fff;">' + formatBalancedHTML(res) + '</div>' +
+          '<div>' + formatAtomTableHTML(res) + '</div>' +
+          '<button id="btn-bal-steps" class="btn btn-accent btn-sm" type="button">Xem từng bước cân bằng</button>' +
+          '<div id="bal-steps-box" class="hidden" style="padding:8px;border-radius:9px;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.28);display:flex;flex-direction:column;gap:4px;">' + steps + '</div>';
+        document.getElementById("btn-bal-steps").addEventListener("click", function () {
+          document.getElementById("bal-steps-box").classList.toggle("hidden");
+        });
+        var sel = document.getElementById("stoich-sel");
+        var all = res.left.concat(res.right);
+        sel.innerHTML = all.map(function (f, i) { return '<option value="' + i + '">' + formatSub(f) + ' (M=' + molarMass(f).toFixed(1) + ')</option>'; }).join("");
+        updateStoich();
+      }
+
+      /* ================= STATE ================= */
+      var mode = "atom", curEl = elByZ(6), isotopeShift = 0;
+      var explode = 0, paused = false, speed = 1, showOrbits = true, focus = "all";
+      var labSlots = [rgById("H2"), rgById("O2"), null], activeSlot = null, rgFilter = "all";
+      var freeMix = [{ z:1, count:2 }, { z:8, count:1 }], freeTempK = 300, freeCat = false, freeIgn = false, freePicker = false;
+      var freeSim = { nodes:[], bonded:false, bounce:false };
+      var ab = { a:"HCl", b:"NaOH", ind:"phenol", aVol:20, bVol:0, ph:1.0, precip:[], dropY:null, dropCol:"#38bdf8" };
+      var curGrade = 8, curOrg = ORGANIC[0], orgMode = "ballstick", orgLabels = true;
+      var rxAnim = null, rxResult = null, atomCache = null;
+
+      /* ================= 3D CANVAS ================= */
+      var canvas = document.getElementById("main-canvas"), g = canvas.getContext("2d");
+      var W = 360, H = 640, yaw = 0.45, pitch = 0.35, zoom = 14, shake = 0, drag = { on:false, x:0, y:0 };
+      function resize() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth; H = window.innerHeight;
+        canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resize); resize();
+
+      function project(x, y, z) {
+        var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+        var x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+        var y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+        var sc = (Math.min(W, H) * 0.95) / Math.max(2.2, zoom + z2);
+        var sx = shake > 0 ? (Math.random() - 0.5) * shake * 16 : 0;
+        var sy2 = shake > 0 ? (Math.random() - 0.5) * shake * 16 : 0;
+        return { x: W * 0.5 + x1 * sc + sx, y: H * 0.43 - y2 * sc + sy2, s: sc, z: z2 };
+      }
+      function drawSceneGrid() {
+        g.save();
+        g.strokeStyle = "rgba(56, 189, 248, 0.08)";
+        g.lineWidth = 1;
+        var yGrid = -3.8;
+        for (var i = -6; i <= 6; i += 2) {
+          var p1 = project(i, yGrid, -6), p2 = project(i, yGrid, 6);
+          g.beginPath(); g.moveTo(p1.x, p1.y); g.lineTo(p2.x, p2.y); g.stroke();
+          var p3 = project(-6, yGrid, i), p4 = project(6, yGrid, i);
+          g.beginPath(); g.moveTo(p3.x, p3.y); g.lineTo(p4.x, p4.y); g.stroke();
+        }
+        g.restore();
+      }
+      function drawSphere(x, y, z, r, col, glow, alpha) {
+        var p = project(x, y, z), rad = Math.max(2, r * p.s);
+        g.save(); g.globalAlpha = alpha == null ? 1 : alpha;
+        if (glow) {
+          var gg = g.createRadialGradient(p.x, p.y, rad * 0.2, p.x, p.y, rad * 2.0);
+          gg.addColorStop(0, glow); gg.addColorStop(1, "rgba(0,0,0,0)");
+          g.fillStyle = gg; g.beginPath(); g.arc(p.x, p.y, rad * 2.0, 0, Math.PI * 2); g.fill();
+        }
+        var sg = g.createRadialGradient(p.x - rad * 0.32, p.y - rad * 0.32, rad * 0.1, p.x, p.y, rad);
+        sg.addColorStop(0, "#ffffff"); sg.addColorStop(0.32, col); sg.addColorStop(1, "#0b1220");
+        g.fillStyle = sg; g.beginPath(); g.arc(p.x, p.y, rad, 0, Math.PI * 2); g.fill();
+        g.restore(); return p;
+      }
+      canvas.addEventListener("pointerdown", function (e) { drag.on = true; drag.x = e.clientX; drag.y = e.clientY; });
+      window.addEventListener("pointermove", function (e) {
+        if (!drag.on) return;
+        yaw += (e.clientX - drag.x) * 0.008;
+        pitch = Math.max(-1.25, Math.min(1.25, pitch + (e.clientY - drag.y) * 0.008));
+        drag.x = e.clientX; drag.y = e.clientY;
+      });
+      window.addEventListener("pointerup", function () { drag.on = false; });
+      canvas.addEventListener("wheel", function (e) { zoom = Math.max(6.5, Math.min(28, zoom + e.deltaY * 0.01)); }, { passive: true });
+
+      function updateInspector() {
+        var meta = EL_META[curEl.symbol] || { en:"—", ox:"Đa dạng", rad:130, note:"Nguyên tố thuộc nhóm " + CATS[curEl.cat].label + "." };
+        var nEff = Math.max(0, curEl.neutrons + isotopeShift);
+        var massEff = (curEl.mass + isotopeShift).toFixed(curEl.z === 1 ? 3 : 2);
+        var conf = electronConfig(curEl.z);
+        document.getElementById("strip-conf").textContent = conf;
+        document.getElementById("strip-val").textContent = String(valenceElectrons(curEl.z));
+        document.getElementById("strip-en").textContent = String(meta.en);
+        document.getElementById("strip-rad").textContent = (meta.rad || 130) + " pm";
+        document.getElementById("insp-title").textContent = "🔬 " + curEl.name + " (" + curEl.symbol + ")";
+        document.getElementById("btn-iso-toggle").textContent = isotopeShift === 0 ? "Đồng vị: Chuẩn" : ("Đồng vị: +" + isotopeShift + "n");
+        document.getElementById("insp-mass").textContent = massEff;
+        document.getElementById("insp-pg").textContent = curEl.row + " / " + curEl.col;
+        document.getElementById("insp-en").textContent = String(meta.en);
+        document.getElementById("insp-ox").textContent = meta.ox;
+        document.getElementById("insp-conf").textContent = "Cấu hình e⁻: " + conf;
+        document.getElementById("insp-note").textContent = meta.note + (isotopeShift ? " (Đang mô phỏng đồng vị nặng với n = " + nEff + ".)" : "");
+      }
+
+      function buildAtomCache(el) {
+        var shells = shellsForZ(el.z), pCount = el.z, nCount = Math.max(0, el.neutrons + isotopeShift);
+        var tot = Math.min(58, pCount + nCount), nucleons = [];
+        for (var i = 0; i < tot; i++) {
+          var isP = i < Math.round(tot * (pCount / Math.max(1, pCount + nCount)));
+          var phi = Math.acos(1 - 2 * ((i + 0.5) / Math.max(1, tot))), th = Math.PI * (1 + Math.sqrt(5)) * i;
+          var br = 0.25 + Math.cbrt(tot) * 0.36 * (0.65 + (i % 3) * 0.14);
+          var bx = br * Math.sin(phi) * Math.cos(th), by = br * Math.cos(phi), bz = br * Math.sin(phi) * Math.sin(th);
+          nucleons.push({ isP: isP, bx: bx, by: by, bz: bz, ex: (isP ? -3.4 : 3.4) + bx * 1.15, ey: by * 1.15, ez: bz * 1.15 });
+        }
+        var electrons = [];
+        shells.forEach(function (cnt, si) {
+          var rad = 2.6 + si * 1.25, tiltX = 0.45 + si * 0.42, tiltZ = si * 0.6;
+          for (var j = 0; j < cnt; j++) electrons.push({ si: si, rad: rad, tiltX: tiltX, tiltZ: tiltZ, angle: (j / cnt) * Math.PI * 2, spd: 1.5 / (1 + si * 0.38) });
+        });
+        atomCache = { nucleons: nucleons, electrons: electrons };
+        document.getElementById("cnt-all").textContent = pCount + nCount + el.z;
+        document.getElementById("cnt-p").textContent = pCount;
+        document.getElementById("cnt-n").textContent = nCount;
+        document.getElementById("cnt-e").textContent = el.z;
+        updateInspector();
+        updateTopHUD();
+      }
+
+      function updateTopHUD() {
+        var bz = document.getElementById("top-badge-z"), bs = document.getElementById("top-badge-s");
+        var tt = document.getElementById("top-title"), ts = document.getElementById("top-sub");
+        if (mode === "atom") {
+          bz.textContent = curEl.z; bs.textContent = curEl.symbol;
+          tt.textContent = curEl.name + (isotopeShift ? " (Đồng vị +" + isotopeShift + "n)" : " • Nguyên Tử 3D");
+          ts.textContent = CATS[curEl.cat].label + " • Lớp e⁻: " + shellsForZ(curEl.z).join(", ");
+        } else if (mode === "free") {
+          bz.textContent = "TỰ"; bs.textContent = "DO";
+          tt.textContent = "Kết Hợp Nguyên Tố Tự Do"; ts.textContent = "Ghép nhiều nguyên tử & chỉnh T°/xúc tác";
+        } else if (mode === "lab") {
+          bz.textContent = "TH"; bs.textContent = "3D";
+          tt.textContent = "Tổng Hợp & Đời Thường"; ts.textContent = "Axit, Bazơ, Muối, Đinh sắt, Vỏ trứng...";
+        } else if (mode === "ab") {
+          bz.textContent = "pH"; bs.textContent = ab.ph.toFixed(1);
+          tt.textContent = "Chuẩn Độ Axit + Bazơ"; ts.textContent = ab.ph < 6.5 ? "Axit" : (ab.ph > 7.5 ? "Bazơ" : "Trung tính");
+        } else if (mode === "curr") {
+          bz.textContent = "LỚP"; bs.textContent = curGrade;
+          tt.textContent = "Giáo Trình Hóa Học 6–12"; ts.textContent = "Chạm để nạp thẳng vào Lab 3D";
+        } else {
+          bz.textContent = "HC"; bs.textContent = "3D";
+          tt.textContent = curOrg.name + " (" + curOrg.f + ")"; ts.textContent = curOrg.grp + " • " + curOrg.hyb;
+        }
+      }
+
+      /* ================= CLOSE-UP ENGINE ================= */
+      var cuCanvas = document.getElementById("cu-canvas"), cuCtx = cuCanvas.getContext("2d");
+      var cuModalCanvas = document.getElementById("cu-modal-canvas"), cuModalCtx = cuModalCanvas.getContext("2d");
+      var cuState = { res: null, t: 0, dur: 4.5, particles: [], scrub: false };
+      function buildCuParticles(res) {
+        var arr = [], eff = res.effect || "bubble";
+        for (var i = 0; i < 40; i++) {
+          if (eff === "explode" || eff === "fire") {
+            var a = Math.random() * Math.PI * 2, sp = 25 + Math.random() * 85;
+            arr.push({ x:0, y:0, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-(eff==="fire"?30:10), r:2+Math.random()*3, col:i<20?"#fde047":(i<32?"#fb923c":(res.color||"#ef4444")) });
+          } else if (eff === "precip") {
+            arr.push({ x:(Math.random()-0.5)*140, y:-25+Math.random()*40, vx:0, vy:16+Math.random()*16, r:2+Math.random()*2.5, col:res.color||"#f8fafc" });
+          } else {
+            arr.push({ x:(Math.random()-0.5)*120, y:30+Math.random()*25, vx:0, vy:-26-Math.random()*26, r:2+Math.random()*3, col:"#e0f2fe" });
+          }
+        }
+        return arr;
+      }
+      function openCloseup(res) {
+        rxResult = res; cuState.res = res; cuState.t = 0; cuState.scrub = false; cuState.particles = buildCuParticles(res);
+        document.getElementById("rx-card").classList.remove("hidden");
+        document.getElementById("rx-type").textContent = res.type || "Phản ứng";
+        document.getElementById("rx-dh").textContent = "ΔH = " + (res.dh || "0 kJ");
+        document.getElementById("rx-title").textContent = res.title || "Kết quả";
+        document.getElementById("rx-prod-name").textContent = res.productName || res.title;
+        document.getElementById("rx-prod-state").textContent = "Trạng thái: " + (res.productState || "Định tính");
+        document.getElementById("rx-eq").textContent = res.eq || "";
+        var balWrap = document.getElementById("rx-bal-wrap");
+        var balRes = (res.eq && res.eq.indexOf("→") >= 0 && res.eq.indexOf("Không") < 0 && res.eq.indexOf("Muối") < 0) ? balanceEquation(res.eq) : null;
+        if (balRes && balRes.ok) {
+          balWrap.classList.remove("hidden");
+          document.getElementById("rx-bal-eq").innerHTML = formatBalancedHTML(balRes);
+          document.getElementById("rx-bal-tbl").innerHTML = formatAtomTableHTML(balRes);
+        } else { balWrap.classList.add("hidden"); }
+        document.getElementById("rx-what").textContent = res.what || "";
+        document.getElementById("rx-how").textContent = res.how || "";
+        document.getElementById("rx-happens").textContent = res.happens || "";
+        document.getElementById("cu-modal-title").textContent = res.title || "Cận cảnh";
+        document.getElementById("cu-modal-prod").textContent = "Sản phẩm: " + (res.productName || "");
+        document.getElementById("cu-modal-eq").textContent = res.eq || "";
+        document.getElementById("cu-modal-edu").innerHTML =
+          '<div class="edu-block"><strong style="color:#38bdf8;">🔎 Cái đó là gì?</strong>' + (res.what || "") + '</div>' +
+          '<div class="edu-block"><strong style="color:#fbbf24;">⚙️ Phản ứng ra sao?</strong>' + (res.how || "") + '</div>' +
+          '<div class="edu-block"><strong style="color:#fb7185;">⚠️ Bị sao (Hiện tượng &amp; An toàn)</strong>' + (res.happens || "") + '</div>';
+      }
+      function renderCloseup(ctx, cw, ch) {
+        var res = cuState.res; if (!res || !ctx || cw < 10 || ch < 10) return;
+        var pct = Math.max(0, Math.min(1, cuState.t / cuState.dur));
+        var st = pct < 0.3 ? 0 : (pct < 0.72 ? 1 : 2);
+        var pills = document.querySelectorAll(".stage-pill");
+        for (var i = 0; i < pills.length; i++) pills[i].classList.toggle("active", i === st);
+        var rng = document.getElementById("rng-cu-stage");
+        if (rng && !cuState.scrub) rng.value = Math.round(pct * 100);
+        document.getElementById("lbl-cu-pct").textContent = Math.round(pct * 100) + "%";
+        var cx = cw * 0.5, cy = ch * 0.55;
+        var bg = ctx.createRadialGradient(cx, cy, 8, cx, cy, Math.max(cw, ch) * 0.7);
+        bg.addColorStop(0, "#112240"); bg.addColorStop(1, "#020617");
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch);
+        var eff = res.effect || "bubble";
+        if (eff === "explode") {
+          if (st === 0) {
+            ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(cx - 40 + pct * 100, cy, 12, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#f43f5e"; ctx.beginPath(); ctx.arc(cx + 40 - pct * 100, cy, 12, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.strokeStyle = "rgba(251,191,36," + Math.max(0, 1 - pct) + ")"; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(cx, cy, Math.max(1, (pct - 0.25) * cw * 0.6), 0, Math.PI * 2); ctx.stroke();
+            cuState.particles.forEach(function (p) {
+              var dt2 = Math.max(0, pct - 0.28) * 1.4;
+              ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(cx + p.vx * dt2, cy + p.vy * dt2 + 38 * dt2 * dt2, p.r, 0, Math.PI * 2); ctx.fill();
+            });
+          }
+        } else if (eff === "fire") {
+          var flH = 36 + Math.sin(pct * 26) * 7;
+          var fg = ctx.createRadialGradient(cx, cy + 8, 4, cx, cy, flH * 1.3);
+          fg.addColorStop(0, "#fff"); fg.addColorStop(0.35, "#fde047"); fg.addColorStop(0.7, "#f97316"); fg.addColorStop(1, "rgba(239,68,68,0)");
+          ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(cx, cy + 4, 28, flH, 0, 0, Math.PI * 2); ctx.fill();
+        } else {
+          var bw = Math.min(176, cw * 0.62), bh = Math.min(88, ch * 0.62);
+          ctx.fillStyle = eff === "neutral" ? (res.color || "rgba(168,85,247,0.6)") : "rgba(56,189,248,0.22)";
+          ctx.fillRect(cx - bw / 2, cy - bh * 0.22, bw, bh * 0.72);
+          cuState.particles.forEach(function (p) {
+            if (eff === "precip") {
+              var py = Math.min(bh * 0.43, p.y + pct * 58);
+              ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(cx + p.x, cy + py, p.r, 0, Math.PI * 2); ctx.fill();
+            } else {
+              var py2 = ((p.y + pct * -150) % (bh * 0.62)); if (py2 < -bh * 0.2) py2 += bh * 0.62;
+              ctx.strokeStyle = "#e0f2fe"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(cx + p.x, cy + py2, p.r, 0, Math.PI * 2); ctx.stroke();
+            }
+          });
+          ctx.strokeStyle = "rgba(224,242,254,0.8)"; ctx.lineWidth = 2;
+          ctx.strokeRect(cx - bw / 2, cy - bh * 0.44, bw, bh * 0.94);
+        }
+        ctx.fillStyle = "rgba(2,6,23,0.72)"; ctx.fillRect(8, 8, cw - 16, 20);
+        ctx.fillStyle = "#e0f2fe"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "left";
+        ctx.fillText("CẬN CẢNH: " + (res.productName || res.title || ""), 14, 21);
+      }
+
+      /* ================= REACTION INFERENCE ================= */
+      function inferFree() {
+        var tot = 0, map = {};
+        freeMix.forEach(function (x) { tot += x.count; map[elByZ(x.z).symbol] = x.count; });
+        if (tot < 2) return null;
+        var syms = Object.keys(map).sort().join("+");
+        var hot = freeTempK >= 700 || freeIgn || freeCat;
+        if (map.H && map.O && Object.keys(map).length === 2) {
+          return hot
+            ? { ok:true, effect:"explode", dh:"-572 kJ", color:"#ef4444", type:"Nổ cháy", title:"Nổ hỗn hợp H₂ + O₂", eq:"2H₂ + O₂ → 2H₂O", productName:"Nước (H₂O) + Sóng xung kích", productState:"Hơi nóng / Lỏng", what:"Hỗn hợp khí nổ mạnh.", how:"Đứt liên kết H–H và O=O, giải phóng nhiệt lớn.", happens:"Tiếng nổ lớn, tia lửa và sóng xung kích." }
+            : { ok:true, effect:"fire", dh:"-483 kJ", color:"#38bdf8", type:"Tổng hợp", title:"Tổng hợp H₂O", eq:"2H₂ + O₂ → 2H₂O", productName:"Nước (H₂O)", productState:"Lỏng", what:"Hợp chất cơ bản của sự sống.", how:"Liên kết cộng hóa trị phân cực.", happens:"Tỏa nhiệt nhẹ khi có mồi lửa." };
+        }
+        if (map.Na && map.Cl && Object.keys(map).length === 2) {
+          return { ok:true, effect:"fire", dh:"-822 kJ", color:"#fbbf24", type:"Tổng hợp ion", title:"Natri + Clo", eq:"2Na + Cl₂ → 2NaCl", productName:"Natri clorua (NaCl)", productState:"Rắn tinh thể trắng", what:"Muối ăn.", how:"Na nhường 1e⁻ cho Cl tạo liên kết ion.", happens:"Cháy sáng vàng rực, tạo khói trắng NaCl." };
+        }
+        if (map.K && map.O && Object.keys(map).length === 2) {
+          return { ok:true, effect:"explode", dh:"-364 kJ", color:"#a855f7", type:"Nổ kiềm", title:"Kali + Oxy", eq:"4K + O₂ → 2K₂O", productName:"Kali oxit (K₂O)", productState:"Rắn / Khói tím", what:"Oxit bazơ mạnh.", how:"Kim loại kiềm phản ứng mãnh liệt với O₂.", happens:"Bùng nổ sáng tím." };
+        }
+        var hasNoble = freeMix.some(function (x) { return elByZ(x.z).cat === "noble"; });
+        if (hasNoble && !freeIgn && freeTempK < 1500) {
+          return { ok:false, effect:"inert", dh:"0 kJ", color:"#c084fc", type:"Trơ", title:"Không phản ứng (" + syms + ")", eq:syms + " → Không phản ứng", productName:"Hỗn hợp khí trơ", productState:"Khí", what:"Khí hiếm có lớp vỏ electron bền.", how:"Các nguyên tử va chạm đàn hồi rồi tách ra.", happens:"Không tạo chất mới." };
+        }
+        return { ok:true, effect:"bubble", dh:"-120 kJ", color:"#34d399", type:"Tổ hợp", title:"Tổ hợp " + syms, eq:syms + " → Hợp chất", productName:"Hợp chất (" + syms + ")", productState:"Hỗn hợp", what:"Tổ hợp tự do từ các nguyên tố đã chọn.", how:"Tương tác hóa học ở " + freeTempK + "K.", happens:"Biến đổi cấu trúc electron." };
+      }
+      function evalLabReaction(slots, key) {
+        var act = slots.filter(Boolean); if (act.length < 2) return null;
+        var ids = act.map(function (x) { return x.id; }), has = function (id) { return ids.indexOf(id) >= 0; };
+        if (key === "H2+O2" || (has("H2") && has("O2"))) return { ok:true, effect:"explode", dh:"-572 kJ", color:"#ef4444", type:"Nổ", title:"Nổ H₂ + O₂", eq:"2H₂ + O₂ → 2H₂O", productName:"Nước (H₂O)", productState:"Hơi / Lỏng", what:"Phản ứng cháy nổ của Hydro.", how:"2H₂ + O₂ tạo liên kết O–H bền.", happens:"Tiếng nổ to, chớp sáng, rung cốc." };
+        if (key === "Na+H2O" || (has("EL_Na") && has("H2O"))) return { ok:true, effect:"explode", dh:"-368 kJ", color:"#fbbf24", type:"Nổ", title:"Natri + Nước", eq:"2Na + 2H₂O → 2NaOH + H₂", productName:"NaOH + Khí H₂", productState:"Dung dịch kiềm + Khí", what:"Kim loại kiềm đẩy H ra khỏi nước.", how:"Giải phóng H₂ và nhiệt lượng lớn.", happens:"Na chạy tròn, sủi bọt mạnh và nổ." };
+        if (key === "Fe+HCl" || (has("NAIL_FE") && has("HCl"))) return { ok:true, effect:"bubble", dh:"-89 kJ", color:"#34d399", type:"Kim loại + Axit", title:"Đinh sắt + HCl", eq:"Fe + 2HCl → FeCl₂ + H₂", productName:"Sắt(II) clorua + H₂", productState:"Dung dịch xanh nhạt + Khí", what:"Phản ứng thế kim loại.", how:"Fe đẩy ion H⁺ thành khí H₂.", happens:"Sủi bọt khí mạnh, đinh sắt tan dần." };
+        if (key === "Al+HCl" || (has("AL_FOIL") && has("HCl"))) return { ok:true, effect:"bubble", dh:"-336 kJ", color:"#38bdf8", type:"Kim loại + Axit", title:"Nhôm + HCl", eq:"2Al + 6HCl → 2AlCl₃ + 3H₂", productName:"Nhôm clorua + Khí H₂", productState:"Dung dịch + Khí", what:"Phản ứng giải phóng H₂ mạnh.", how:"Al đẩy H⁺ tạo muối AlCl₃.", happens:"Sủi bọt khí mạnh, lá nhôm tan dần." };
+        if (key === "Mg+O2" || (has("EL_Mg") && has("O2"))) return { ok:true, effect:"fire", dh:"-602 kJ", color:"#f8fafc", type:"Cháy sáng", title:"Magie cháy trong O₂", eq:"2Mg + O₂ → 2MgO", productName:"Magie oxit (MgO)", productState:"Rắn trắng mịn", what:"Phản ứng hóa hợp tỏa nhiệt mạnh.", how:"Mg bị oxi hóa bởi O₂.", happens:"Ánh sáng trắng chói, tạo khói trắng MgO." };
+        if (key === "Fe+CuSO4" || (has("NAIL_FE") && has("CuSO4"))) return { ok:true, effect:"precip", dh:"-147 kJ", color:"#d97706", type:"Đẩy kim loại", title:"Đinh sắt + CuSO₄", eq:"Fe + CuSO₄ → FeSO₄ + Cu", productName:"Đồng đỏ bám lên sắt + FeSO₄", productState:"Rắn đỏ + Dung dịch xanh nhạt", what:"Fe mạnh hơn Cu nên đẩy Cu ra khỏi muối.", how:"Fe + Cu²⁺ → Fe²⁺ + Cu.", happens:"Lớp đồng đỏ bám quanh đinh sắt, màu xanh nhạt dần." };
+        if (key === "Zn+H2SO4" || (has("ZN_METAL") && has("H2SO4"))) return { ok:true, effect:"bubble", dh:"-152 kJ", color:"#38bdf8", type:"Điều chế H₂", title:"Kẽm + H₂SO₄ loãng", eq:"Zn + H₂SO₄ → ZnSO₄ + H₂", productName:"Kẽm sunfat + Khí H₂", productState:"Dung dịch không màu + Khí", what:"Phản ứng phổ biến điều chế H₂.", how:"Zn đứng trước H đẩy H⁺ tạo H₂.", happens:"Sủi bọt khí đều, tỏa nhiệt nhẹ." };
+        if (key === "Al+NaOH" || (has("AL_FOIL") && has("NaOH"))) return { ok:true, effect:"bubble", dh:"-410 kJ", color:"#38bdf8", type:"Lưỡng tính", title:"Nhôm + NaOH", eq:"2Al + 2NaOH + 2H₂O → 2NaAlO₂ + 3H₂", productName:"Natri aluminat + Khí H₂", productState:"Dung dịch + Khí", what:"Chứng minh tính lưỡng tính của Al.", how:"Al tan trong dung dịch kiềm mạnh.", happens:"Sủi bọt khí H₂ liên tục." };
+        if (key === "NaHCO3+HCl" || (has("NaHCO3") && has("HCl"))) return { ok:true, effect:"bubble", dh:"-22 kJ", color:"#f8fafc", type:"Muối + Axit", title:"Baking soda + HCl", eq:"NaHCO₃ + HCl → NaCl + CO₂ + H₂O", productName:"NaCl + Khí CO₂", productState:"Dung dịch + Khí", what:"Phản ứng giải phóng CO₂ đặc trưng.", how:"H⁺ + HCO₃⁻ → H₂O + CO₂↑.", happens:"Sủi bọt khí CO₂ mạnh." };
+        if (key === "Cu+HNO3" || (has("WIRE_CU") && has("HNO3"))) return { ok:true, effect:"bubble", dh:"-112 kJ", color:"#0284c7", type:"Oxi hóa", title:"Dây đồng + HNO₃", eq:"Cu + 4HNO₃ → Cu(NO₃)₂ + 2NO₂ + 2H₂O", productName:"Cu(NO₃)₂ + Khí NO₂", productState:"Dung dịch xanh lam + Khí nâu đỏ", what:"Axit nitric đặc oxi hóa đồng.", how:"Tạo khí NO₂ màu nâu đỏ.", happens:"Dung dịch chuyển xanh lam, khí nâu bốc lên." };
+        if (key === "CaCO3+HCl" || ((has("EGG") || has("CaCO3")) && has("HCl"))) return { ok:true, effect:"bubble", dh:"-15 kJ", color:"#f8fafc", type:"Axit + Muối", title:"Vỏ trứng + HCl", eq:"CaCO₃ + 2HCl → CaCl₂ + CO₂ + H₂O", productName:"CaCl₂ + Khí CO₂", productState:"Dung dịch + Khí", what:"Vỏ trứng chứa CaCO₃.", how:"Axit giải phóng khí CO₂.", happens:"Sủi bọt trắng xóa, vỏ trứng mòn dần." };
+        if (key === "CuSO4+NaOH" || (has("CuSO4") && has("NaOH"))) return { ok:true, effect:"precip", dh:"-64 kJ", color:"#0284c7", type:"Kết tủa", title:"CuSO₄ + NaOH", eq:"CuSO₄ + 2NaOH → Cu(OH)₂ + Na₂SO₄", productName:"Đồng(II) hiđroxit (Cu(OH)₂)", productState:"Kết tủa keo xanh lam", what:"Phản ứng trao đổi tạo bazơ không tan.", how:"Ion Cu²⁺ kết hợp OH⁻.", happens:"Xuất hiện kết tủa xanh lắng xuống đáy." };
+        if (key === "FeCl3+NaOH" || (has("FeCl3") && has("NaOH"))) return { ok:true, effect:"precip", dh:"-72 kJ", color:"#b45309", type:"Kết tủa", title:"FeCl₃ + NaOH", eq:"FeCl₃ + 3NaOH → Fe(OH)₃ + 3NaCl", productName:"Sắt(III) hiđroxit (Fe(OH)₃)", productState:"Kết tủa nâu đỏ", what:"Phản ứng nhận biết ion Fe³⁺.", how:"Fe³⁺ + 3OH⁻ → Fe(OH)₃↓.", happens:"Xuất hiện kết tủa nâu đỏ đặc trưng." };
+        return { ok:true, effect:"bubble", dh:"-45 kJ", color:"#38bdf8", type:"Tổng hợp", title:act.map(function (x) { return x.sym; }).join(" + "), eq:act.map(function (x) { return x.sym; }).join(" + ") + " → Sản phẩm", productName:"Hỗn hợp phản ứng", productState:"Định tính", what:"Kết hợp hóa chất trong phòng thí nghiệm.", how:"Tương tác giữa các chất đã chọn.", happens:"Quan sát đổi màu hoặc sủi bọt." };
+      }
+
+      /* ================= QUIZ, FLASHCARDS, XP & MINI-GAMES ================= */
+      var QUIZ_BANK = [
+        { q:"Kim loại nào phản ứng mãnh liệt với nước ở nhiệt độ thường tạo H₂?", opts:["Cu","Na","Au","Ag"], ans:1, jump:{ preset:"Na+H2O" }, exp:"Na đứng trước H trong dãy hoạt động hóa học nên đẩy H ra khỏi H₂O." },
+        { q:"Dung dịch HCl làm Phenolphthalein có màu gì?", opts:["Hồng tím","Xanh lam","Không màu","Vàng cam"], ans:2, jump:{ ab:{ a:"HCl", b:"NaOH", ind:"phenol" } }, exp:"Phenolphthalein chỉ chuyển hồng trong môi trường bazơ (pH ≥ 8.2)." },
+        { q:"Khi cho CuSO₄ tác dụng với NaOH tạo kết tủa gì?", opts:["Fe(OH)₃ nâu đỏ","BaSO₄ trắng","Cu(OH)₂ xanh lam","AgCl trắng"], ans:2, jump:{ preset:"CuSO4+NaOH" }, exp:"Cu²⁺ + 2OH⁻ → Cu(OH)₂↓ màu xanh lam." },
+        { q:"Công thức phân tử của Etilen (anken đơn giản nhất) là gì?", opts:["CH₄","C₂H₆","C₂H₄","C₂H₂"], ans:2, jump:{ org:"C2H4" }, exp:"Etilen có nối đôi C=C, công thức C₂H₄." },
+        { q:"Hệ số cân bằng của Fe + Cl₂ → FeCl₃ là:", opts:["1, 3, 1","2, 3, 2","2, 2, 1","1, 2, 1"], ans:1, jump:{ z:26 }, exp:"2Fe + 3Cl₂ → 2FeCl₃ (bảo toàn Fe và Cl)." }
+      ];
+      var FC_BANK = [
+        { front:"Na + H₂O", back:"2Na + 2H₂O → 2NaOH + H₂↑ • Chạy tròn, sủi bọt mạnh, có thể nổ.", jump:{ preset:"Na+H2O" } },
+        { front:"BaSO₄", back:"Kết tủa trắng không tan trong axit mạnh • Nhận biết SO₄²⁻.", jump:{ ab:{ a:"H2SO4", b:"BaOH2", ind:"litmus" } } },
+        { front:"Benzen (C₆H₆)", back:"Vòng thơm 6 cạnh liên hợp • Dễ thế, khó cộng hơn anken.", jump:{ org:"C6H6" } },
+        { front:"Cấu hình e⁻ của Fe (Z=26)", back:"[Ar]3d⁶4s² • Hóa trị thường gặp: +2, +3.", jump:{ z:26 } }
+      ];
+      var BAL_GAMES = [
+        { eq:"Fe + Cl2 -> FeCl3", ans:[2,3,2], hint:"Bảo toàn Cl (2 và 3 → BCNN 6)" },
+        { eq:"Al + HCl -> AlCl3 + H2", ans:[2,6,2,3], hint:"HCl có 6H → 3H₂" },
+        { eq:"CH4 + O2 -> CO2 + H2O", ans:[1,2,1,2], hint:"1C, 4H → 2H₂O, tổng 4O" },
+        { eq:"Na + H2O -> NaOH + H2", ans:[2,2,2,1], hint:"2Na + 2H₂O → 2NaOH + H₂" }
+      ];
+      var xpPoints = 0, quizIdx = 0, quizScore = 0, quizTotal = 0, quizStreak = 0, quizAnswered = false, fcIdx = 0, fcFlipped = false;
+      var bgIdx = 0, bgTimer = 45, bgActive = false, bgStreak = 0;
+      var huntTarget = null, huntOpts = [], huntSolved = 0;
+
+      function addXP(pts) {
+        xpPoints += pts;
+        var lv = Math.floor(xpPoints / 100) + 1, pct = xpPoints % 100;
+        var xf = document.getElementById("xp-fill");
+        if (xf) xf.style.width = pct + "%";
+        return lv;
+      }
+      function jumpTo3D(j) {
+        if (!j) return;
+        document.getElementById("quiz-modal").classList.add("hidden");
+        if (j.z) { curEl = elByZ(j.z); isotopeShift = 0; buildAtomCache(curEl); setMode("atom"); }
+        else if (j.preset && PRESETS[j.preset]) { labSlots = PRESETS[j.preset].slice(); renderSlots(); setMode("lab"); var r = evalLabReaction(labSlots, j.preset); if (r) openCloseup(r); }
+        else if (j.ab) { ab.a = j.ab.a; ab.b = j.ab.b; ab.ind = j.ab.ind; document.getElementById("sel-acid").value = ab.a; document.getElementById("sel-base").value = ab.b; document.getElementById("sel-ind").value = ab.ind; updateAB(); setMode("ab"); }
+        else if (j.org) { for (var i = 0; i < ORGANIC.length; i++) if (ORGANIC[i].id === j.org) curOrg = ORGANIC[i]; setMode("org"); }
+      }
+      function renderQuiz() {
+        var lv = Math.floor(xpPoints / 100) + 1;
+        document.getElementById("quiz-score-lbl").textContent = "Điểm: " + quizScore + "/" + quizTotal + " • Chuỗi: " + quizStreak + " • Lv." + lv;
+        var item = QUIZ_BANK[quizIdx % QUIZ_BANK.length];
+        var box = document.getElementById("quiz-view");
+        box.innerHTML =
+          '<div style="font-size:12.5px;font-weight:800;color:#7dd3fc;">Câu ' + (quizIdx + 1) + ': ' + item.q + '</div>' +
+          item.opts.map(function (o, i) { return '<button type="button" class="quiz-opt" data-i="' + i + '">' + String.fromCharCode(65 + i) + '. ' + o + '</button>'; }).join("") +
+          '<div id="quiz-exp" class="hidden edu-block"></div>' +
+          '<div class="row" style="justify-content:space-between;margin-top:4px;"><button type="button" id="btn-quiz-jump" class="btn btn-accent btn-sm">🔬 Xem 3D</button><button type="button" id="btn-quiz-next" class="btn btn-ok btn-sm">Câu tiếp →</button></div>';
+        var os = box.querySelectorAll(".quiz-opt");
+        for (var i = 0; i < os.length; i++) os[i].addEventListener("click", function () {
+          if (quizAnswered) return; quizAnswered = true;
+          var pick = Number(this.dataset.i); quizTotal++;
+          if (pick === item.ans) { this.classList.add("ok"); quizScore++; quizStreak++; var lv2 = addXP(25); sfxDrop(); toast("Chính xác! +25 XP (Lv." + lv2 + ")"); }
+          else { this.classList.add("bad"); os[item.ans].classList.add("ok"); quizStreak = 0; }
+          var exp = document.getElementById("quiz-exp"); exp.textContent = "Giải thích: " + item.exp; exp.classList.remove("hidden");
+          document.getElementById("quiz-score-lbl").textContent = "Điểm: " + quizScore + "/" + quizTotal + " • Chuỗi: " + quizStreak + " • Lv." + Math.floor(xpPoints / 100) + 1;
+        });
+        document.getElementById("btn-quiz-jump").addEventListener("click", function () { jumpTo3D(item.jump); });
+        document.getElementById("btn-quiz-next").addEventListener("click", function () { quizIdx++; quizAnswered = false; renderQuiz(); });
+      }
+      function renderFlashcard() {
+        var c = FC_BANK[fcIdx % FC_BANK.length], box = document.getElementById("fc-view");
+        box.innerHTML =
+          '<div id="fc-box" class="fc-card"><div style="font-size:10px;color:#7dd3fc;font-weight:800;">THẺ ' + (fcIdx + 1) + '/' + FC_BANK.length + ' • CHẠM ĐỂ LẬT</div>' +
+          '<div style="font-size:20px;font-weight:900;margin-top:8px;">' + (fcFlipped ? c.back : c.front) + '</div></div>' +
+          '<div class="row" style="justify-content:space-between;"><button type="button" id="btn-fc-prev" class="btn btn-sm">← Trước</button><button type="button" id="btn-fc-jump" class="btn btn-accent btn-sm">🔬 Xem 3D</button><button type="button" id="btn-fc-next" class="btn btn-sm">Sau →</button></div>';
+        document.getElementById("fc-box").addEventListener("click", function () { fcFlipped = !fcFlipped; renderFlashcard(); });
+        document.getElementById("btn-fc-prev").addEventListener("click", function () { fcIdx = (fcIdx - 1 + FC_BANK.length) % FC_BANK.length; fcFlipped = false; renderFlashcard(); });
+        document.getElementById("btn-fc-next").addEventListener("click", function () { fcIdx = (fcIdx + 1) % FC_BANK.length; fcFlipped = false; renderFlashcard(); });
+        document.getElementById("btn-fc-jump").addEventListener("click", function () { jumpTo3D(c.jump); });
+      }
+      function renderBalGame() {
+        var gItem = BAL_GAMES[bgIdx % BAL_GAMES.length];
+        var box = document.getElementById("balgame-view");
+        box.innerHTML =
+          '<div class="row" style="justify-content:space-between;"><strong style="color:#34d399;">⏱️ Thử thách Cân bằng nhanh</strong><span style="font-size:12px;font-weight:800;color:#fbbf24;">' + bgTimer + 's • Chuỗi ' + bgStreak + '</span></div>' +
+          '<div class="eq-box" style="font-size:13px;">' + gItem.eq + '</div>' +
+          '<div class="row" style="flex-wrap:wrap;">' + gItem.ans.map(function () {
+            return '<input type="number" min="1" max="12" value="1" class="bg-inp" style="width:58px;text-align:center;" />';
+          }).join("") + '<button type="button" id="btn-bg-check" class="btn btn-ok btn-sm">Kiểm tra</button><button type="button" id="btn-bg-hint" class="btn btn-sm">Gợi ý</button></div>' +
+          '<div id="bg-fb" style="font-size:11px;color:#cbd5e1;"></div>';
+        document.getElementById("btn-bg-hint").addEventListener("click", function () { document.getElementById("bg-fb").textContent = "💡 " + gItem.hint; });
+        document.getElementById("btn-bg-check").addEventListener("click", function () {
+          var vals = Array.prototype.map.call(box.querySelectorAll(".bg-inp"), function (x) { return Number(x.value || 0); });
+          var ok = vals.length === gItem.ans.length && vals.every(function (v, i) { return v === gItem.ans[i]; });
+          if (ok) {
+            bgStreak++; quizScore++; quizTotal++; var lv = addXP(35); sfxDrop();
+            document.getElementById("bg-fb").innerHTML = '<span style="color:#34d399;font-weight:800;">✓ Chính xác! +35 XP (Lv.' + lv + ')</span>';
+            bgIdx++; setTimeout(renderBalGame, 650);
+          } else {
+            bgStreak = 0; quizTotal++;
+            document.getElementById("bg-fb").innerHTML = '<span style="color:#fb7185;font-weight:800;">✗ Chưa đúng, thử lại!</span>';
+          }
+          renderQuiz();
+        });
+      }
+      function renderHuntGame() {
+        var pool = [elBySym("H"),elBySym("C"),elBySym("N"),elBySym("O"),elBySym("Na"),elBySym("Mg"),elBySym("Al"),elBySym("Cl"),elBySym("K"),elBySym("Fe"),elBySym("Cu"),elBySym("Ag")];
+        if (!huntTarget) {
+          huntTarget = pool[Math.floor(Math.random() * pool.length)];
+          var copy = pool.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3);
+          if (copy.indexOf(huntTarget) < 0) copy[0] = huntTarget;
+          huntOpts = copy.sort(function () { return Math.random() - 0.5; });
+        }
+        var box = document.getElementById("hunt-view");
+        box.innerHTML =
+          '<div class="row" style="justify-content:space-between;"><strong style="color:#fbbf24;">🎯 Săn nguyên tố</strong><span style="font-size:11px;color:#7dd3fc;">Đã giải: ' + huntSolved + '</span></div>' +
+          '<div style="font-size:12.5px;font-weight:700;">Manh mối: Z = <strong>' + huntTarget.z + '</strong> • Lớp e⁻: <strong>' + shellsForZ(huntTarget.z).join(", ") + '</strong> • Cấu hình: <code>' + electronConfig(huntTarget.z) + '</code></div>' +
+          '<div class="card-grid">' + huntOpts.map(function (el) {
+            return '<button type="button" class="item-card hunt-pick" data-z="' + el.z + '"><strong>' + el.symbol + '</strong><span>' + el.name + '</span></button>';
+          }).join("") + '</div>' +
+          '<div id="hunt-fb" style="font-size:11px;color:#cbd5e1;"></div>';
+        var hps = box.querySelectorAll(".hunt-pick");
+        for (var i = 0; i < hps.length; i++) hps[i].addEventListener("click", function () {
+          var z = Number(this.dataset.z);
+          if (z === huntTarget.z) {
+            huntSolved++; quizScore++; quizTotal++; quizStreak++; var lv = addXP(30); sfxDrop();
+            curEl = huntTarget; isotopeShift = 0; buildAtomCache(curEl);
+            document.getElementById("hunt-fb").innerHTML = '<span style="color:#34d399;font-weight:800;">✓ Đúng rồi! +30 XP (Lv.' + lv + ')</span>';
+            huntTarget = null; setTimeout(renderHuntGame, 650);
+          } else {
+            quizStreak = 0; quizTotal++;
+            document.getElementById("hunt-fb").innerHTML = '<span style="color:#fb7185;font-weight:800;">✗ Chưa đúng, hãy nhìn số Z và lớp electron!</span>';
+          }
+          renderQuiz();
+        });
+      }
+
+      function renderDedicatedRef(tabKey) {
+        var body = document.getElementById("ref-body");
+        if (tabKey === "activity") {
+          body.innerHTML = '<div class="ref-box"><strong style="color:#38bdf8;">⚡ Dãy hoạt động hóa học của kim loại (chạm để xem 3D)</strong><div class="row scroll-x" style="margin-top:8px;">' +
+            ACTIVITY_SERIES.map(function (s, idx) {
+              return '<button type="button" class="series-pill ref-el" data-sym="' + s + '" style="cursor:pointer;color:#fff;"><span style="color:#7dd3fc;">' + s + '</span><span style="font-size:8px;color:#94a3b8;">#' + (idx + 1) + '</span></button>';
+            }).join("") + '</div></div>';
+          var els = body.querySelectorAll(".ref-el");
+          for (var i = 0; i < els.length; i++) els[i].addEventListener("click", function () {
+            if (this.dataset.sym === "H") return;
+            curEl = elBySym(this.dataset.sym); isotopeShift = 0; buildAtomCache(curEl); setMode("atom");
+            document.getElementById("ref-modal").classList.add("hidden");
+          });
+        } else if (tabKey === "solubility") {
+          body.innerHTML = '<div class="ref-box"><strong style="color:#34d399;">🧪 Bảng tính tan &amp; Kết tủa đặc trưng (chạm để mô phỏng)</strong>' +
+            PRECIP_RULES.map(function (p) {
+              return '<button type="button" class="item-card ref-pr" data-f="' + p.f + '" style="margin-top:6px;flex-direction:row;align-items:center;gap:10px;"><span class="dot" style="width:14px;height:14px;background:' + p.col + ';"></span><div><strong>' + p.f + '</strong><div style="font-size:10.5px;color:#cbd5e1;">' + p.desc + '</div></div></button>';
+            }).join("") + '</div>';
+          var prs = body.querySelectorAll(".ref-pr");
+          for (var j = 0; j < prs.length; j++) prs[j].addEventListener("click", function () {
+            document.getElementById("ref-modal").classList.add("hidden"); setMode("lab");
+            openCloseup({ ok:true, effect:"precip", dh:"-64 kJ", color:"#38bdf8", type:"Kết tủa", title:"Kết tủa " + this.dataset.f, eq:"Ion → " + this.dataset.f + "↓", productName:this.dataset.f, productState:"Kết tủa", what:"Chất ít tan trong nước.", how:"Kết hợp cation và anion.", happens:"Xuất hiện kết tủa đặc trưng." });
+          });
+        } else {
+          body.innerHTML = '<div class="ref-box"><strong style="color:#fbbf24;">🔥 Thử màu ngọn lửa (chạm để xem nguyên tử 3D)</strong>' +
+            FLAME_TESTS.map(function (f) {
+              return '<button type="button" class="item-card ref-fl" data-el="' + f.el + '" style="margin-top:6px;flex-direction:row;align-items:center;gap:10px;"><span class="dot" style="width:14px;height:14px;background:' + f.col + ';box-shadow:0 0 10px ' + f.col + ';"></span><div><strong>' + f.name + ' (' + f.el + ')</strong><div style="font-size:10.5px;color:#cbd5e1;">Ngọn lửa: ' + f.desc + '</div></div></button>';
+            }).join("") + '</div>';
+          var fls = body.querySelectorAll(".ref-fl");
+          for (var k = 0; k < fls.length; k++) fls[k].addEventListener("click", function () {
+            curEl = elBySym(this.dataset.el); isotopeShift = 0; buildAtomCache(curEl); setMode("atom");
+            document.getElementById("ref-modal").classList.add("hidden");
+          });
+        }
+      }
+
+      /* ================= UI RENDERERS ================= */
+      function setMode(m) {
+        mode = m;
+        var panels = ["atom","free","lab","ab","curr","org"];
+        panels.forEach(function (p) { document.getElementById("panel-" + p).classList.toggle("hidden", p !== m); });
+        var tbs = document.querySelectorAll(".tab-btn");
+        for (var i = 0; i < tbs.length; i++) tbs[i].classList.toggle("active", tbs[i].dataset.tab === m);
+        document.getElementById("ab-card").classList.toggle("hidden", m !== "ab");
+        document.getElementById("org-card").classList.toggle("hidden", m !== "org");
+        if (m !== "free" && m !== "lab" && m !== "curr") document.getElementById("rx-card").classList.add("hidden");
+        if (m === "curr") renderCurr();
+        if (m === "org") { renderOrgList(); updateOrgCard(); }
+        updateTopHUD();
+      }
+      function renderSlots() {
+        for (var i = 0; i < 3; i++) {
+          var s = labSlots[i], se = document.getElementById("slot-" + i + "-s"), ne = document.getElementById("slot-" + i + "-n");
+          if (s) { se.textContent = s.sym; ne.textContent = s.name; } else { se.textContent = "+"; ne.textContent = i === 2 ? "Tùy chọn" : "Chọn chất"; }
+        }
+      }
+      function renderFreeChips() {
+        var box = document.getElementById("free-chips");
+        if (!freeMix.length) { box.innerHTML = '<span style="font-size:10px;color:#94a3b8;">Chưa có nguyên tử nào.</span>'; return; }
+        box.innerHTML = freeMix.map(function (it, idx) {
+          var el = elByZ(it.z);
+          return '<span class="chip" style="border-color:' + CATS[el.cat].color + '88;">' + el.symbol + ' ×' + it.count +
+            '<button type="button" class="fc-add" data-i="' + idx + '">+</button>' +
+            '<button type="button" class="fc-del" data-i="' + idx + '">×</button></span>';
+        }).join("");
+        var adds = box.querySelectorAll(".fc-add");
+        for (var a = 0; a < adds.length; a++) adds[a].addEventListener("click", function () { var i = Number(this.dataset.i); freeMix[i].count = Math.min(8, freeMix[i].count + 1); renderFreeChips(); initFreeNodes(); });
+        var dels = box.querySelectorAll(".fc-del");
+        for (var d = 0; d < dels.length; d++) dels[d].addEventListener("click", function () { var i = Number(this.dataset.i); freeMix[i].count--; if (freeMix[i].count <= 0) freeMix.splice(i, 1); renderFreeChips(); initFreeNodes(); });
+      }
+      function initFreeNodes() {
+        var list = [];
+        freeMix.forEach(function (it) { var el = elByZ(it.z); for (var c = 0; c < it.count; c++) list.push(el); });
+        freeSim.nodes = list.map(function (el, i) {
+          var ang = (i / Math.max(1, list.length)) * Math.PI * 2, rad = list.length === 1 ? 0 : 1.7;
+          var tx = Math.cos(ang) * rad, ty = Math.sin(ang) * rad * 0.7, tz = Math.sin(ang * 2) * 0.8;
+          return { el: el, col: CATS[el.cat].color, x: tx * 2.2, y: ty * 2.2, z: tz * 2.2, tx: tx, ty: ty, tz: tz };
+        });
+        freeSim.bonded = false; freeSim.bounce = false;
+      }
+      function updateAB() {
+        var a = ACIDS[ab.a], b = BASES[ab.b];
+        var mA = ab.aVol * a.h * (a.s ? 1 : 0.15), mB = ab.bVol * b.oh * (b.s ? 1 : 0.15), tot = Math.max(1, ab.aVol + ab.bVol);
+        var diff = (mB - mA) / tot;
+        ab.ph = Math.max(0, Math.min(14, 7 + Math.tanh(diff * 2.6) * 6.5));
+        document.getElementById("ab-vol").textContent = "A: " + ab.aVol + "mL | B: " + ab.bVol + "mL";
+        document.getElementById("ab-ph").textContent = "pH " + ab.ph.toFixed(1);
+        document.getElementById("ab-marker").style.left = (ab.ph / 14 * 100) + "%";
+        document.getElementById("ab-eq").textContent = a.n + " + " + b.n + " → Muối + H₂O";
+        if (ab.a === "H2SO4" && (ab.b === "BaOH2" || ab.b === "CaOH2") && ab.bVol > 0 && ab.precip.length < 36) {
+          for (var i = 0; i < 10; i++) ab.precip.push({ x:(Math.random()-0.5)*2.4, y:0.4+Math.random()*1.2, z:(Math.random()-0.5)*1.2, vy:0.8+Math.random()*0.9 });
+        }
+        updateTopHUD();
+      }
+      function renderCurr() {
+        var gr = document.getElementById("grade-row");
+        gr.innerHTML = [6,7,8,9,10,11,12].map(function (g2) {
+          return '<button type="button" class="btn btn-sm ' + (g2 === curGrade ? "btn-ok" : "") + '" data-g="' + g2 + '">Lớp ' + g2 + '</button>';
+        }).join("");
+        var gbs = gr.querySelectorAll("button");
+        for (var i = 0; i < gbs.length; i++) gbs[i].addEventListener("click", function () { curGrade = Number(this.dataset.g); renderCurr(); updateTopHUD(); });
+        var list = CURR_6_12[curGrade] || [], cl = document.getElementById("curr-list");
+        cl.innerHTML = list.map(function (it, idx) {
+          return '<div class="curr-card"><div><div style="font-size:12px;font-weight:800;color:#6ee7b7;">' + it.title + '</div><div style="font-size:10px;color:#cbd5e1;margin-top:2px;">' + it.note + '</div></div><button type="button" class="btn btn-accent btn-sm curr-load" data-i="' + idx + '">Nạp vào Lab</button></div>';
+        }).join("");
+        var lbs = cl.querySelectorAll(".curr-load");
+        for (var j = 0; j < lbs.length; j++) lbs[j].addEventListener("click", function () {
+          var it = list[Number(this.dataset.i)]; if (!it) return;
+          if (it.z) { curEl = elByZ(it.z); isotopeShift = 0; buildAtomCache(curEl); setMode("atom"); }
+          else if (it.preset && PRESETS[it.preset]) { labSlots = PRESETS[it.preset].slice(); renderSlots(); setMode("lab"); var r = evalLabReaction(labSlots, it.preset); if (r) openCloseup(r); }
+          else if (it.ab) { ab.a = it.ab.a; ab.b = it.ab.b; ab.ind = it.ab.ind; document.getElementById("sel-acid").value = ab.a; document.getElementById("sel-base").value = ab.b; document.getElementById("sel-ind").value = ab.ind; updateAB(); setMode("ab"); }
+          else if (it.org) { for (var k = 0; k < ORGANIC.length; k++) if (ORGANIC[k].id === it.org) curOrg = ORGANIC[k]; setMode("org"); }
+        });
+      }
+      function renderOrgList() {
+        var box = document.getElementById("org-list");
+        box.innerHTML = ORGANIC.map(function (o) {
+          return '<button type="button" class="btn btn-sm ' + (o.id === curOrg.id ? "btn-ok" : "") + '" data-id="' + o.id + '" style="flex-shrink:0;">' + o.name + ' (' + o.f + ')</button>';
+        }).join("");
+        var bs = box.querySelectorAll("button");
+        for (var i = 0; i < bs.length; i++) bs[i].addEventListener("click", function () {
+          for (var j = 0; j < ORGANIC.length; j++) if (ORGANIC[j].id === this.dataset.id) curOrg = ORGANIC[j];
+          renderOrgList(); updateOrgCard(); updateTopHUD();
+        });
+      }
+      function updateOrgCard() {
+        document.getElementById("org-grp").textContent = curOrg.grp;
+        document.getElementById("org-hyb").textContent = curOrg.hyb;
+        document.getElementById("org-name").textContent = curOrg.name + " (" + curOrg.f + ")";
+        document.getElementById("org-ctct").textContent = "CTCT: " + curOrg.ctct;
+        document.getElementById("org-props").textContent = curOrg.props;
+        document.getElementById("org-chem").textContent = "Phản ứng: " + curOrg.chem;
+      }
+      function pickElement(el) {
+        if (freePicker) {
+          var ex = null; for (var i = 0; i < freeMix.length; i++) if (freeMix[i].z === el.z) ex = freeMix[i];
+          if (ex) ex.count = Math.min(8, ex.count + 1); else freeMix.push({ z: el.z, count: 1 });
+          freePicker = false; document.getElementById("pt-modal").classList.add("hidden"); renderFreeChips(); initFreeNodes(); return;
+        }
+        if (activeSlot !== null) {
+          labSlots[activeSlot] = rgFromEl(el); activeSlot = null;
+          document.getElementById("pt-modal").classList.add("hidden"); renderSlots(); return;
+        }
+        curEl = el; isotopeShift = 0; buildAtomCache(el); setMode("atom");
+        document.getElementById("pt-modal").classList.add("hidden");
+      }
+      function renderPT() {
+        var grid = document.getElementById("pt-grid");
+        grid.innerHTML = ELEMENTS.map(function (el) {
+          var c = CATS[el.cat].color, sel = el.z === curEl.z ? "selected" : "";
+          return '<div class="el-tile ' + sel + '" data-z="' + el.z + '" style="grid-row:' + el.row + ';grid-column:' + el.col + ';background:' + c + '26;border-color:' + c + '88;"><span class="z">' + el.z + '</span><span class="s">' + el.symbol + '</span><span class="n">' + el.name + '</span></div>';
+        }).join("");
+        var ts = grid.querySelectorAll(".el-tile");
+        for (var i = 0; i < ts.length; i++) ts[i].addEventListener("click", function () { pickElement(elByZ(Number(this.dataset.z))); });
+        updateInspector();
+      }
+      function renderReagents() {
+        var list = rgFilter === "all" ? REAGENTS : REAGENTS.filter(function (r) { return r.g === rgFilter; });
+        var grid = document.getElementById("rg-grid");
+        grid.innerHTML = list.map(function (r) {
+          return '<button type="button" class="item-card" data-id="' + r.id + '"><strong style="color:' + r.color + ';">' + r.sym + '</strong><span style="font-size:11px;">' + r.name + '</span></button>';
+        }).join("");
+        var bs = grid.querySelectorAll("button");
+        for (var i = 0; i < bs.length; i++) bs[i].addEventListener("click", function () {
+          var r = rgById(this.dataset.id); if (!r) return;
+          labSlots[activeSlot !== null ? activeSlot : 0] = r; activeSlot = null;
+          document.getElementById("rg-modal").classList.add("hidden"); renderSlots();
+        });
+      }
+
+      var MAIN_SYMS = ["H","C","N","O","Na","Mg","Al","Si","P","S","Cl","K","Ca","Fe","Cu","Zn","Ag","Ba","Au"];
+      function renderQuickBars() {
+        var makeBtns = function (id, onPick) {
+          var box = document.getElementById(id); if (!box) return;
+          box.innerHTML = MAIN_SYMS.map(function (sym) {
+            var el = elBySym(sym), c = CATS[el.cat].color;
+            return '<button type="button" class="btn btn-sm" data-sym="' + sym + '" style="flex-shrink:0;border-color:' + c + '88;color:' + c + ';padding:4px 7px;">' + sym + '</button>';
+          }).join("");
+          var bs = box.querySelectorAll("button");
+          for (var i = 0; i < bs.length; i++) bs[i].addEventListener("click", function () { onPick(elBySym(this.dataset.sym)); });
+        };
+        makeBtns("quick-atom", function (el) { curEl = el; isotopeShift = 0; buildAtomCache(el); setMode("atom"); });
+        makeBtns("quick-free", function (el) {
+          var ex = null; for (var i = 0; i < freeMix.length; i++) if (freeMix[i].z === el.z) ex = freeMix[i];
+          if (ex) ex.count = Math.min(8, ex.count + 1); else freeMix.push({ z: el.z, count: 1 });
+          renderFreeChips(); initFreeNodes();
+        });
+        makeBtns("quick-lab", function (el) {
+          var idx = labSlots[0] ? (labSlots[1] ? 2 : 1) : 0;
+          labSlots[idx] = rgFromEl(el); renderSlots();
+        });
+      }
+
+      /* ================= WIRE CONTROLS ================= */
+      var all118Btns = document.querySelectorAll(".btn-all-118");
+      for (var ai = 0; ai < all118Btns.length; ai++) all118Btns[ai].addEventListener("click", function () { renderPT(); document.getElementById("pt-modal").classList.remove("hidden"); });
+      document.getElementById("btn-lab-all118").addEventListener("click", function () {
+        activeSlot = labSlots[0] ? (labSlots[1] ? 2 : 1) : 0;
+        renderPT(); document.getElementById("pt-modal").classList.remove("hidden");
+      });
+      document.getElementById("btn-iso-strip").addEventListener("click", function () {
+        isotopeShift = isotopeShift === 0 ? 2 : 0;
+        buildAtomCache(curEl);
+        toast(isotopeShift ? "Đồng vị nặng (+2 neutron)" : "Đồng vị chuẩn");
+      });
+      document.getElementById("btn-iso-toggle").addEventListener("click", function () {
+        isotopeShift = isotopeShift === 0 ? 2 : 0;
+        buildAtomCache(curEl);
+      });
+      document.getElementById("btn-open-bal").addEventListener("click", function () {
+        document.getElementById("bal-modal").classList.remove("hidden");
+        renderBalancer(document.getElementById("bal-input").value);
+      });
+      document.getElementById("btn-rx-bal-open").addEventListener("click", function () {
+        if (rxResult && rxResult.eq) document.getElementById("bal-input").value = toAsciiFormula(rxResult.eq.replace(/→/g, " -> ").replace(/\+/g, " + ")).replace(/\s+/g, " ");
+        document.getElementById("bal-modal").classList.remove("hidden");
+        renderBalancer(rxResult && rxResult.eq ? rxResult.eq : document.getElementById("bal-input").value);
+      });
+      document.getElementById("btn-bal-close").addEventListener("click", function () { document.getElementById("bal-modal").classList.add("hidden"); });
+      document.getElementById("btn-bal-run").addEventListener("click", function () { renderBalancer(document.getElementById("bal-input").value); });
+      document.getElementById("stoich-sel").addEventListener("change", updateStoich);
+      document.getElementById("stoich-val").addEventListener("input", updateStoich);
+      document.getElementById("stoich-unit").addEventListener("change", updateStoich);
+      var bpBtns = document.querySelectorAll(".bal-pre");
+      for (var bp = 0; bp < bpBtns.length; bp++) bpBtns[bp].addEventListener("click", function () {
+        document.getElementById("bal-input").value = this.dataset.eq; renderBalancer(this.dataset.eq);
+      });
+
+      document.getElementById("btn-open-ref").addEventListener("click", function () {
+        document.getElementById("ref-modal").classList.remove("hidden");
+        renderDedicatedRef("activity");
+      });
+      document.getElementById("btn-ref-close").addEventListener("click", function () { document.getElementById("ref-modal").classList.add("hidden"); });
+      var rtabs = document.querySelectorAll(".ref-tab");
+      for (var rt = 0; rt < rtabs.length; rt++) rtabs[rt].addEventListener("click", function () {
+        for (var k = 0; k < rtabs.length; k++) rtabs[k].classList.toggle("btn-accent", rtabs[k] === this);
+        renderDedicatedRef(this.dataset.rt);
+      });
+
+      document.getElementById("btn-open-quiz").addEventListener("click", function () {
+        document.getElementById("quiz-modal").classList.remove("hidden");
+        renderQuiz(); renderFlashcard(); renderBalGame(); renderHuntGame();
+      });
+      document.getElementById("btn-quiz-close").addEventListener("click", function () { document.getElementById("quiz-modal").classList.add("hidden"); });
+      function switchQuizView(which) {
+        ["quiz-view","fc-view","balgame-view","hunt-view"].forEach(function (id) {
+          document.getElementById(id).classList.toggle("hidden", id !== which);
+        });
+      }
+      document.getElementById("btn-mode-quiz").addEventListener("click", function () { switchQuizView("quiz-view"); renderQuiz(); });
+      document.getElementById("btn-mode-fc").addEventListener("click", function () { switchQuizView("fc-view"); renderFlashcard(); });
+      document.getElementById("btn-mode-balgame").addEventListener("click", function () { switchQuizView("balgame-view"); bgActive = true; renderBalGame(); });
+      document.getElementById("btn-mode-hunt").addEventListener("click", function () { switchQuizView("hunt-view"); renderHuntGame(); });
+
+      var tabBtns = document.querySelectorAll(".tab-btn");
+      for (var ti = 0; ti < tabBtns.length; ti++) tabBtns[ti].addEventListener("click", function () { setMode(this.dataset.tab); });
+      document.getElementById("btn-sound").addEventListener("click", function () { soundOn = !soundOn; this.textContent = soundOn ? "🔊" : "🔇"; toast(soundOn ? "Đã bật âm thanh" : "Đã tắt âm thanh"); });
+      document.getElementById("btn-open-pt").addEventListener("click", function () { renderPT(); document.getElementById("pt-modal").classList.remove("hidden"); });
+      document.getElementById("btn-pt-close").addEventListener("click", function () { activeSlot = null; freePicker = false; document.getElementById("pt-modal").classList.add("hidden"); });
+      document.getElementById("pt-search").addEventListener("input", function () {
+        var q = this.value.trim().toLowerCase(), g1 = document.getElementById("pt-grid"), g2 = document.getElementById("pt-search-grid");
+        if (!q) { g1.classList.remove("hidden"); g2.classList.add("hidden"); return; }
+        var m = ELEMENTS.filter(function (el) { return el.name.toLowerCase().indexOf(q) >= 0 || el.symbol.toLowerCase().indexOf(q) >= 0 || String(el.z) === q; });
+        g1.classList.add("hidden"); g2.classList.remove("hidden");
+        g2.innerHTML = m.map(function (el) { return '<button type="button" class="item-card" data-z="' + el.z + '"><strong style="color:' + CATS[el.cat].color + ';">' + el.z + '. ' + el.symbol + '</strong><span style="font-size:11px;">' + el.name + '</span></button>'; }).join("");
+        var bs = g2.querySelectorAll("button");
+        for (var i = 0; i < bs.length; i++) bs[i].addEventListener("click", function () { pickElement(elByZ(Number(this.dataset.z))); });
+      });
+
+      var statBtns = document.querySelectorAll(".stat-btn");
+      for (var si = 0; si < statBtns.length; si++) statBtns[si].addEventListener("click", function () {
+        focus = this.dataset.focus;
+        for (var j = 0; j < statBtns.length; j++) statBtns[j].classList.toggle("active", statBtns[j].dataset.focus === focus);
+      });
+      document.getElementById("rng-explode").addEventListener("input", function () { explode = Number(this.value) / 100; document.getElementById("lbl-explode").textContent = this.value + "%"; });
+      document.getElementById("btn-explode").addEventListener("click", function () {
+        var t = explode > 0.5 ? 0 : 100; explode = t / 100;
+        document.getElementById("rng-explode").value = t; document.getElementById("lbl-explode").textContent = t + "%";
+      });
+      document.getElementById("btn-pause").addEventListener("click", function () { paused = !paused; this.textContent = paused ? "Chạy" : "Dừng"; });
+      document.getElementById("rng-speed").addEventListener("input", function () { speed = Number(this.value); });
+      document.getElementById("btn-orbits").addEventListener("click", function () { showOrbits = !showOrbits; toast(showOrbits ? "Hiện quỹ đạo" : "Ẩn quỹ đạo"); });
+
+      document.getElementById("btn-free-add").addEventListener("click", function () { freePicker = true; renderPT(); document.getElementById("pt-modal").classList.remove("hidden"); });
+      var fmix = document.querySelectorAll(".free-mix");
+      for (var fi = 0; fi < fmix.length; fi++) fmix[fi].addEventListener("click", function () {
+        var parts = this.dataset.mix.split(","), map = {};
+        parts.forEach(function (s) { map[s] = (map[s] || 0) + 1; });
+        freeMix = Object.keys(map).map(function (s) { return { z: elBySym(s).z, count: map[s] }; });
+        renderFreeChips(); initFreeNodes();
+      });
+      document.getElementById("rng-free-temp").addEventListener("input", function () { freeTempK = Number(this.value); document.getElementById("free-t-lbl").textContent = freeTempK + "K"; });
+      document.getElementById("btn-free-cat").addEventListener("click", function () { freeCat = !freeCat; this.classList.toggle("btn-accent", freeCat); });
+      document.getElementById("btn-free-ign").addEventListener("click", function () { freeIgn = !freeIgn; this.classList.toggle("btn-fire", freeIgn); });
+      document.getElementById("btn-free-clear").addEventListener("click", function () { freeMix = []; renderFreeChips(); initFreeNodes(); });
+      document.getElementById("btn-free-react").addEventListener("click", function () {
+        var res = inferFree(); if (!res) { toast("Thêm ít nhất 2 nguyên tử!"); return; }
+        freeSim.bonded = res.ok; freeSim.bounce = !res.ok;
+        if (res.effect === "explode") { sfxBoom(); shake = 0.85; } else sfxFizz();
+        openCloseup(res);
+      });
+
+      var slotBtns = document.querySelectorAll(".slot-btn");
+      for (var sb = 0; sb < slotBtns.length; sb++) slotBtns[sb].addEventListener("click", function () { activeSlot = Number(this.dataset.slot); renderReagents(); document.getElementById("rg-modal").classList.remove("hidden"); });
+      document.getElementById("btn-open-rg").addEventListener("click", function () { renderReagents(); document.getElementById("rg-modal").classList.remove("hidden"); });
+      document.getElementById("btn-rg-close").addEventListener("click", function () { activeSlot = null; document.getElementById("rg-modal").classList.add("hidden"); });
+      var rgfs = document.querySelectorAll(".rg-f");
+      for (var rf = 0; rf < rgfs.length; rf++) rgfs[rf].addEventListener("click", function () {
+        rgFilter = this.dataset.f;
+        for (var k = 0; k < rgfs.length; k++) rgfs[k].classList.toggle("btn-accent", rgfs[k] === this);
+        renderReagents();
+      });
+      var rps = document.querySelectorAll(".rx-preset");
+      for (var rp = 0; rp < rps.length; rp++) rps[rp].addEventListener("click", function () {
+        var key = this.dataset.preset;
+        if (PRESETS[key]) { labSlots = PRESETS[key].slice(); renderSlots(); }
+        var res = evalLabReaction(labSlots, key);
+        if (res) { if (res.effect === "explode") { sfxBoom(); shake = 0.85; } else sfxFizz(); openCloseup(res); rxAnim = { t:0, res:res }; }
+      });
+      document.getElementById("btn-lab-react").addEventListener("click", function () {
+        var res = evalLabReaction(labSlots, null); if (!res) { toast("Chọn ít nhất 2 chất!"); return; }
+        if (res.effect === "explode") { sfxBoom(); shake = 0.85; } else sfxFizz();
+        openCloseup(res); rxAnim = { t:0, res:res };
+      });
+      document.getElementById("btn-lab-clear").addEventListener("click", function () {
+        labSlots = [null, null, null]; rxAnim = null; rxResult = null; cuState.res = null;
+        document.getElementById("rx-card").classList.add("hidden"); renderSlots();
+      });
+
+      document.getElementById("sel-acid").addEventListener("change", function () { ab.a = this.value; updateAB(); });
+      document.getElementById("sel-base").addEventListener("change", function () { ab.b = this.value; updateAB(); });
+      document.getElementById("sel-ind").addEventListener("change", function () { ab.ind = this.value; updateAB(); });
+      document.getElementById("btn-drop-base").addEventListener("click", function () { ab.bVol = Math.min(80, ab.bVol + 5); ab.dropY = 3.8; ab.dropCol = "#38bdf8"; sfxDrop(); updateAB(); });
+      document.getElementById("btn-drop-acid").addEventListener("click", function () { ab.aVol = Math.min(80, ab.aVol + 5); ab.dropY = 3.8; ab.dropCol = "#fb7185"; sfxDrop(); updateAB(); });
+      document.getElementById("btn-ab-reset").addEventListener("click", function () { ab.aVol = 20; ab.bVol = 0; ab.precip = []; updateAB(); });
+      document.getElementById("btn-ab-closeup").addEventListener("click", function () {
+        var a = ACIDS[ab.a], b = BASES[ab.b], isP = ab.a === "H2SO4" && (ab.b === "BaOH2" || ab.b === "CaOH2") && ab.bVol > 0;
+        openCloseup({
+          ok:true, effect:isP?"precip":"neutral", dh:"-57 kJ", color:isP?"#f8fafc":"rgba(244,114,182,0.75)",
+          type:isP?"Trung hòa + Kết tủa":"Trung hòa", title:a.n + " + " + b.n,
+          eq:isP?(a.n+" + "+b.n+" → "+(ab.b==="BaOH2"?"BaSO4":"CaSO4")+" + 2H2O"):(a.n+" + "+b.n+" → Muối + H₂O"),
+          productName:isP?(ab.b==="BaOH2"?"Bari sunfat (BaSO₄↓) + H₂O":"Canxi sunfat (CaSO₄↓) + H₂O"):("Muối + H₂O (pH " + ab.ph.toFixed(1) + ")"),
+          productState:isP?"Kết tủa trắng + Lỏng":"Dung dịch pH " + ab.ph.toFixed(1),
+          what:"Phản ứng trung hòa giữa Axit và Bazơ.", how:"H⁺ + OH⁻ → H₂O.",
+          happens:isP?"Lắng kết tủa trắng dưới đáy cốc.":"Màu chất chỉ thị đổi theo pH."
+        });
+      });
+
+      document.getElementById("btn-org-mode").addEventListener("click", function () { orgMode = orgMode === "ballstick" ? "spacefill" : "ballstick"; this.textContent = orgMode === "ballstick" ? "Bóng-que" : "Đặc khít"; });
+      document.getElementById("btn-org-labels").addEventListener("click", function () { orgLabels = !orgLabels; this.classList.toggle("btn-accent", orgLabels); });
+      function triggerOrgRx() {
+        sfxBoom(); shake = 0.65; setMode("lab");
+        openCloseup({
+          ok:true, effect:"explode", dh:"-890 kJ", color:"#34d399", type:"Hữu cơ",
+          title:"Phản ứng của " + curOrg.name, eq:curOrg.eq,
+          productName:"Sản phẩm từ " + curOrg.name, productState:"Khí / Lỏng",
+          what:"Phản ứng đặc trưng của " + curOrg.name + " (" + curOrg.f + ").",
+          how:curOrg.chem, happens:"Biến đổi liên kết và tỏa nhiệt."
+        });
+      }
+      document.getElementById("btn-org-rx").addEventListener("click", triggerOrgRx);
+      document.getElementById("btn-org-rx-top").addEventListener("click", triggerOrgRx);
+
+      document.getElementById("btn-rx-close").addEventListener("click", function () { document.getElementById("rx-card").classList.add("hidden"); });
+      document.getElementById("btn-cu-replay").addEventListener("click", function () { cuState.t = 0; cuState.scrub = false; });
+      document.getElementById("btn-cu-modal-replay").addEventListener("click", function () { cuState.t = 0; cuState.scrub = false; });
+      document.getElementById("btn-cu-expand").addEventListener("click", function () {
+        if (!cuState.res) return;
+        document.getElementById("cu-modal").classList.remove("hidden");
+        cuModalCanvas.width = Math.max(280, Math.floor(cuModalCanvas.clientWidth || (W - 28)));
+        cuModalCanvas.height = Math.max(200, Math.floor(Math.min(H * 0.5, 380)));
+      });
+      document.getElementById("btn-cu-modal-close").addEventListener("click", function () { document.getElementById("cu-modal").classList.add("hidden"); });
+      document.getElementById("rng-cu-stage").addEventListener("input", function () { cuState.scrub = true; cuState.t = (Number(this.value) / 100) * cuState.dur; });
+      var spBtns = document.querySelectorAll(".stage-pill");
+      for (var sp = 0; sp < spBtns.length; sp++) spBtns[sp].addEventListener("click", function () {
+        var idx = Number(this.dataset.st); cuState.scrub = true; cuState.t = (idx === 0 ? 0.1 : (idx === 1 ? 0.5 : 0.92)) * cuState.dur;
+      });
+
+      /* ================= 60FPS LOOP ================= */
+      var lastT = performance.now(), time = 0;
+      function frame(now) {
+        requestAnimationFrame(frame);
+        var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+        if (!paused) time += dt * speed;
+        if (bgActive && bgTimer > 0) bgTimer = Math.max(0, +(bgTimer - dt).toFixed(1));
+        if (shake > 0) shake = Math.max(0, shake - dt * 1.4);
+
+        var bg = g.createRadialGradient(W * 0.5, H * 0.42, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+        bg.addColorStop(0, "#0f1e3a"); bg.addColorStop(0.55, "#060c1a"); bg.addColorStop(1, "#02040a");
+        g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        drawSceneGrid();
+
+        try {
+          if (mode === "atom" && atomCache) {
+            if (showOrbits) {
+              var seen = {};
+              atomCache.electrons.forEach(function (e) {
+                if (seen[e.si]) return; seen[e.si] = true;
+                var r = e.rad * (1 + explode * 0.55);
+                g.strokeStyle = focus === "e" ? "rgba(125,211,252,0.55)" : "rgba(56,189,248,0.2)";
+                g.lineWidth = 1.2; g.beginPath();
+                for (var s = 0; s <= 40; s++) {
+                  var a = (s / 40) * Math.PI * 2, x0 = Math.cos(a) * r, z0 = Math.sin(a) * r;
+                  var y1 = -z0 * Math.sin(e.tiltX), z1 = z0 * Math.cos(e.tiltX);
+                  var x2 = x0 * Math.cos(e.tiltZ) - y1 * Math.sin(e.tiltZ), y2 = x0 * Math.sin(e.tiltZ) + y1 * Math.cos(e.tiltZ);
+                  var p = project(x2, y2, z1);
+                  if (s === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
+                }
+                g.stroke();
+              });
+            }
+            var items = [], vib = paused ? 0 : Math.sin(time * 24) * 0.035;
+            atomCache.nucleons.forEach(function (n) {
+              var x = n.bx + (n.ex - n.bx) * explode + vib, y = n.by + (n.ey - n.by) * explode - vib, z = n.bz + (n.ez - n.bz) * explode;
+              var p = project(x, y, z), dim = focus !== "all" && ((n.isP && focus !== "p") || (!n.isP && focus !== "n"));
+              items.push({ z: p.z, draw: function () { drawSphere(x, y, z, 0.42, n.isP ? "#f43f5e" : "#94a3b8", n.isP ? "rgba(244,63,94,0.8)" : "rgba(203,213,225,0.22)", dim ? 0.2 : 1); } });
+            });
+            atomCache.electrons.forEach(function (e) {
+              var ang = e.angle + time * e.spd, r = e.rad * (1 + explode * 0.55);
+              var x0 = Math.cos(ang) * r, z0 = Math.sin(ang) * r;
+              var y1 = -z0 * Math.sin(e.tiltX), z1 = z0 * Math.cos(e.tiltX);
+              var x2 = x0 * Math.cos(e.tiltZ) - y1 * Math.sin(e.tiltZ), y2 = x0 * Math.sin(e.tiltZ) + y1 * Math.cos(e.tiltZ);
+              var p = project(x2, y2, z1), dim = focus !== "all" && focus !== "e";
+              items.push({ z: p.z, draw: function () { drawSphere(x2, y2, z1, 0.23, "#7dd3fc", "rgba(34,211,238,0.92)", dim ? 0.18 : 1); } });
+            });
+            items.sort(function (a, b) { return a.z - b.z; }).forEach(function (it) { it.draw(); });
+          } else if (mode === "free") {
+            var nd = freeSim.nodes;
+            for (var i = 0; i < nd.length; i++) {
+              var n = nd[i], gx = freeSim.bonded ? n.tx : (freeSim.bounce ? n.tx * 2.5 : n.tx * 1.4), gy = freeSim.bonded ? n.ty : n.ty * 1.4, gz = freeSim.bonded ? n.tz : (freeSim.bounce ? n.tz * 2.5 : n.tz * 1.4);
+              n.x += (gx - n.x) * Math.min(1, dt * 6); n.y += (gy - n.y) * Math.min(1, dt * 6); n.z += (gz - n.z) * Math.min(1, dt * 6);
+            }
+            if (freeSim.bonded) {
+              g.strokeStyle = "rgba(125,211,252,0.65)"; g.lineWidth = 3;
+              for (var a2 = 0; a2 < nd.length; a2++) for (var b2 = a2 + 1; b2 < nd.length; b2++) {
+                var p1 = project(nd[a2].x, nd[a2].y, nd[a2].z), p2 = project(nd[b2].x, nd[b2].y, nd[b2].z);
+                g.beginPath(); g.moveTo(p1.x, p1.y); g.lineTo(p2.x, p2.y); g.stroke();
+              }
+            }
+            nd.forEach(function (n) {
+              var p = drawSphere(n.x, n.y, n.z, 0.58 + Math.min(0.4, n.el.z * 0.008), n.col, n.col + "88", 1);
+              g.fillStyle = "#fff"; g.font = "bold 12px sans-serif"; g.textAlign = "center"; g.fillText(n.el.symbol, p.x, p.y + 4);
+            });
+          } else if (mode === "lab") {
+            var act = labSlots.filter(Boolean), merge = rxAnim ? Math.min(1, rxAnim.t / 0.65) : 0;
+            if (rxAnim) rxAnim.t += dt;
+            act.forEach(function (it, i) {
+              var baseX = (i - (act.length - 1) / 2) * 4.2;
+              var p = drawSphere(baseX * (1 - merge * 0.65), Math.sin(time * 2 + i) * 0.14, 0, 1.0, it.color, it.color + "88", 1);
+              g.fillStyle = "#fff"; g.font = "bold 12px sans-serif"; g.textAlign = "center"; g.fillText(it.sym, p.x, p.y + 4);
+            });
+          } else if (mode === "ab" || mode === "curr") {
+            var pTop = project(0, 2.3, 0), pBot = project(0, -2.5, 0), bw = Math.min(210, W * 0.42);
+            var volH = Math.min(3.7, 0.9 + (ab.aVol + ab.bVol) * 0.036), pLiq = project(0, -2.5 + volH, 0);
+            var lc = "rgba(226,232,240,0.68)";
+            if (ab.ind === "phenol" && ab.ph >= 8.2) lc = "rgba(244,114,182," + Math.min(0.88, 0.45 + (ab.ph - 8.2) * 0.15) + ")";
+            else if (ab.ind === "litmus") lc = ab.ph < 6.2 ? "rgba(244,63,94,0.78)" : (ab.ph <= 7.8 ? "rgba(168,85,247,0.78)" : "rgba(37,99,235,0.8)");
+            g.fillStyle = lc; g.beginPath(); g.moveTo(pBot.x - bw / 2, pBot.y); g.lineTo(pBot.x + bw / 2, pBot.y);
+            g.lineTo(pLiq.x + bw / 2, pLiq.y + Math.sin(time * 4) * 3); g.lineTo(pLiq.x - bw / 2, pLiq.y - Math.sin(time * 4) * 3); g.closePath(); g.fill();
+            ab.precip.forEach(function (pr) { if (pr.y > -2.25) pr.y -= pr.vy * dt; drawSphere(pr.x, pr.y, pr.z, 0.11, "#f8fafc", null, 0.92); });
+            g.strokeStyle = "rgba(224,242,254,0.8)"; g.lineWidth = 2.4; g.strokeRect(pTop.x - bw / 2, pTop.y, bw, pBot.y - pTop.y);
+            if (ab.dropY !== null) { ab.dropY -= dt * 8.2; drawSphere(0, ab.dropY, 0, 0.2, ab.dropCol, ab.dropCol, 1); if (ab.dropY <= -2.5 + volH) ab.dropY = null; }
+          } else if (mode === "org" && curOrg) {
+            var pts = curOrg.atoms.map(function (a) { return { sym: a[0], x: a[1] * 1.15, y: a[2] * 1.15, z: a[3] * 1.15 }; });
+            if (orgMode === "ballstick") {
+              curOrg.bonds.forEach(function (bd) {
+                var p1 = project(pts[bd[0]].x, pts[bd[0]].y, pts[bd[0]].z), p2 = project(pts[bd[1]].x, pts[bd[1]].y, pts[bd[1]].z);
+                var dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.max(1, Math.hypot(dx, dy)), nx = -dy / len, ny = dx / len, o = bd[2] || 1;
+                if (o === 4) {
+                  g.strokeStyle = "rgba(125,211,252,0.88)"; g.lineWidth = 3; g.beginPath(); g.moveTo(p1.x, p1.y); g.lineTo(p2.x, p2.y); g.stroke();
+                  g.setLineDash([4, 4]); g.strokeStyle = "rgba(251,191,36,0.6)"; g.beginPath(); g.moveTo(p1.x + nx * 4, p1.y + ny * 4); g.lineTo(p2.x + nx * 4, p2.y + ny * 4); g.stroke(); g.setLineDash([]);
+                } else {
+                  var offs = o === 1 ? [0] : (o === 2 ? [-3.5, 3.5] : [-5.5, 0, 5.5]);
+                  g.strokeStyle = "rgba(203,213,225,0.85)"; g.lineWidth = 2.8;
+                  offs.forEach(function (off) { g.beginPath(); g.moveTo(p1.x + nx * off, p1.y + ny * off); g.lineTo(p2.x + nx * off, p2.y + ny * off); g.stroke(); });
+                }
+              });
+            }
+            pts.map(function (pt) { var p = project(pt.x, pt.y, pt.z); return { z: p.z, pt: pt, p: p }; })
+              .sort(function (a, b) { return a.z - b.z; })
+              .forEach(function (it) {
+                var inf = CPK[it.pt.sym] || CPK.C, r = orgMode === "spacefill" ? inf.r * 1.65 : inf.r;
+                drawSphere(it.pt.x, it.pt.y, it.pt.z, r, inf.col, inf.col + "55", 1);
+                if (orgLabels) { g.fillStyle = it.pt.sym === "H" ? "#0f172a" : "#fff"; g.font = "bold 11px sans-serif"; g.textAlign = "center"; g.fillText(inf.lbl, it.p.x, it.p.y + 4); }
+              });
+          }
+        } catch (err) { showErr(err && err.message ? err.message : String(err)); }
+
+        if (cuState.res) {
+          if (!cuState.scrub) cuState.t = (cuState.t + dt) % cuState.dur;
+          var rxCard = document.getElementById("rx-card");
+          if (rxCard && !rxCard.classList.contains("hidden")) {
+            var cw = Math.max(200, Math.floor(cuCanvas.clientWidth || 300)), ch = Math.max(120, Math.floor(cuCanvas.clientHeight || 144));
+            if (cuCanvas.width !== cw || cuCanvas.height !== ch) { cuCanvas.width = cw; cuCanvas.height = ch; }
+            renderCloseup(cuCtx, cw, ch);
+          }
+          var cm = document.getElementById("cu-modal");
+          if (cm && !cm.classList.contains("hidden")) renderCloseup(cuModalCtx, cuModalCanvas.width, cuModalCanvas.height);
+        }
+      }
+
+      buildAtomCache(curEl); renderQuickBars(); renderSlots(); renderFreeChips(); initFreeNodes(); updateAB();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
